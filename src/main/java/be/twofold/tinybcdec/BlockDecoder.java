@@ -11,27 +11,38 @@ import java.nio.*;
  * {@link #decode(ByteBuffer, int, int, ByteBuffer, int, int)} method, depending on if you want to
  * allocate a new buffer or use an existing one. Both have longer forms that decode a region instead.
  * <p>
- * Buffers are accessed by absolute index, starting at their current position, so decoding reads and
- * writes without ever advancing a position. Block data is little-endian, so both buffers are switched
- * to {@link ByteOrder#LITTLE_ENDIAN} while decoding and set back to their original order afterwards.
+ * Both buffers are used starting at their current position, and when decoding returns, both positions
+ * are back where they were. While decoding, the positions may move, so a mark set on either buffer is
+ * discarded, and neither buffer may be used by another thread until decoding returns. The byte order of
+ * the buffers does not matter and is left as is.
  * <p>
  * The decoders write BGRA at 4 bytes per pixel, except BC6H, which writes RGBA half-floats at 8 bytes
- * per pixel. Each factory has a {@code Float} variant that writes RGBA floats at 16 bytes per pixel;
- * mind that those use a different channel order than the byte output.
+ * per pixel. Passing a {@link FloatBuffer} as the destination writes RGBA floats instead, 4 floats per
+ * pixel; mind that those use a different channel order than the byte output. The deprecated {@code Float}
+ * factories write the same floats into a {@link ByteBuffer}, at 16 bytes per pixel.
  * <p>
- * <b>Thread safety:</b> instances are not thread-safe. Each thread should use its own decoder instance.
+ * <b>Thread safety:</b> instances are not thread-safe, as they keep scratch buffers for decoding.
+ * Each thread should use its own decoder instance.
  */
 public abstract class BlockDecoder {
     static final int BLOCK_WIDTH = 4;
     static final int BLOCK_HEIGHT = 4;
+    static final int FLOATS_PER_PIXEL = 4;
+    private static final int CHUNK = 64;
+    private static final int FLOAT_PIXEL_BYTES = FLOATS_PER_PIXEL * Float.BYTES;
 
     final int bytesPerPixel;
     final int bytesPerBlock;
-    private ByteBuffer scratch;
+    private final byte[] srcScratch;
+    private final byte[] byteScratch;
+    private final float[] floatScratch;
 
     BlockDecoder(int bytesPerPixel, int bytesPerBlock) {
         this.bytesPerPixel = bytesPerPixel;
         this.bytesPerBlock = bytesPerBlock;
+        this.srcScratch = new byte[CHUNK * bytesPerBlock];
+        this.byteScratch = new byte[CHUNK * BLOCK_WIDTH * BLOCK_HEIGHT * bytesPerPixel];
+        this.floatScratch = new float[CHUNK * BLOCK_WIDTH * BLOCK_HEIGHT * FLOATS_PER_PIXEL];
     }
 
     /**
@@ -50,9 +61,11 @@ public abstract class BlockDecoder {
      * @param opaque Whether the transparent index of a three color block decodes to opaque black.
      * @return The block decoder.
      * @since 2.0
+     * @deprecated Use {@link #bc1(boolean)} with a {@link FloatBuffer} destination instead, which gives the same floats.
      */
+    @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc1Float(boolean opaque) {
-        return new BC1Float(opaque ? BC1Mode.OPAQUE : BC1Mode.NORMAL);
+        return new FloatBytes(new BC1(opaque ? BC1Mode.OPAQUE : BC1Mode.NORMAL));
     }
 
     /**
@@ -69,9 +82,11 @@ public abstract class BlockDecoder {
      *
      * @return The block decoder.
      * @since 2.0
+     * @deprecated Use {@link #bc2()} with a {@link FloatBuffer} destination instead, which gives the same floats.
      */
+    @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc2Float() {
-        return new BC2Float();
+        return new FloatBytes(new BC2());
     }
 
     /**
@@ -88,9 +103,11 @@ public abstract class BlockDecoder {
      *
      * @return The block decoder.
      * @since 2.0
+     * @deprecated Use {@link #bc3()} with a {@link FloatBuffer} destination instead, which gives the same floats.
      */
+    @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc3Float() {
-        return new BC3Float();
+        return new FloatBytes(new BC3());
     }
 
     /**
@@ -109,9 +126,11 @@ public abstract class BlockDecoder {
      * @param signed Whether to interpret the data as signed or unsigned.
      * @return The block decoder.
      * @since 2.0
+     * @deprecated Use {@link #bc4(boolean)} with a {@link FloatBuffer} destination instead, which gives the same floats.
      */
+    @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc4Float(boolean signed) {
-        return signed ? new BC4SFloat() : new BC4UFloat();
+        return new FloatBytes(signed ? new BC4S() : new BC4U());
     }
 
     /**
@@ -130,9 +149,11 @@ public abstract class BlockDecoder {
      * @param signed Whether to interpret the data as signed or unsigned.
      * @return The block decoder.
      * @since 2.0
+     * @deprecated Use {@link #bc5(boolean)} with a {@link FloatBuffer} destination instead, which gives the same floats.
      */
+    @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc5Float(boolean signed) {
-        return signed ? new BC5SFloat() : new BC5UFloat();
+        return new FloatBytes(signed ? new BC5S() : new BC5U());
     }
 
     /**
@@ -154,9 +175,11 @@ public abstract class BlockDecoder {
      * @param signed Whether to interpret the data as signed or unsigned.
      * @return The block decoder.
      * @since 2.0
+     * @deprecated Use {@link #bc6h(boolean)} with a {@link FloatBuffer} destination instead, which gives the same floats.
      */
+    @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc6hFloat(boolean signed) {
-        return new BC6HFloat(signed);
+        return new FloatBytes(new BC6H(signed));
     }
 
     /**
@@ -173,25 +196,16 @@ public abstract class BlockDecoder {
      *
      * @return The block decoder.
      * @since 2.0
+     * @deprecated Use {@link #bc7()} with a {@link FloatBuffer} destination instead, which gives the same floats.
      */
+    @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc7Float() {
-        return new BC7Float();
+        return new FloatBytes(new BC7());
     }
 
-    /**
-     * Decodes a single {@value #BLOCK_WIDTH}x{@value #BLOCK_HEIGHT} block.
-     * <p>
-     * This is the internal hook every format implements. The {@code decode} methods handle validation,
-     * byte order, and partial blocks, so implementations may assume both buffers are little-endian and
-     * have room for the whole block, and they never bounds check. Positions are left untouched.
-     *
-     * @param src    The encoded block data.
-     * @param srcPos The absolute index of the block in the source.
-     * @param dst    The destination for the decoded pixels.
-     * @param dstPos The absolute index of the block's top left pixel in the destination.
-     * @param stride The number of bytes per line in the destination data.
-     */
-    abstract void decodeBlock(ByteBuffer src, int srcPos, ByteBuffer dst, int dstPos, int stride);
+    abstract void decodeBlock(byte[] src, int srcPos, byte[] dst, int dstPos, int stride);
+
+    abstract void decodeBlock(byte[] src, int srcPos, float[] dst, int dstPos, int stride);
 
     /**
      * Decodes an entire image, allocating a new buffer as the destination.
@@ -314,6 +328,129 @@ public abstract class BlockDecoder {
         int srcX, int srcY, int dstX, int dstY,
         int width, int height
     ) {
+        validate(
+            src, srcWidth, srcHeight,
+            dst, dstWidth, dstHeight, bytesPerPixel,
+            srcX, srcY, dstX, dstY,
+            width, height
+        );
+
+        if (bytesPerPixel == FLOAT_PIXEL_BYTES) {
+            // Floats as bytes, for the *Float factories. Goes through the float path, and goes away with them
+            FloatBuffer floats = dst.duplicate().order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer();
+            decodeRegion(src, srcWidth, floats, dstWidth, true, srcX, srcY, dstX, dstY, width, height);
+        } else {
+            decodeRegion(src, srcWidth, dst, dstWidth, false, srcX, srcY, dstX, dstY, width, height);
+        }
+    }
+
+    /**
+     * Decodes an entire image into an existing float buffer, as RGBA floats, cropping to the destination's dimensions.
+     * <p>
+     * Equivalent to {@link #decode(ByteBuffer, int, int, FloatBuffer, int, int, int, int, int, int)}
+     * with both origins at 0, 0.
+     *
+     * @param src       The source data.
+     * @param srcWidth  The width of the source image.
+     * @param srcHeight The height of the source image.
+     * @param dst       The destination data, which must have room for the entire destination image, at 4 floats per pixel.
+     * @param dstWidth  The width of the destination image.
+     * @param dstHeight The height of the destination image.
+     * @throws IllegalArgumentException  If any width or height is less than or equal to 0.
+     * @throws IndexOutOfBoundsException If the destination is larger than the source, or if the source or destination data is too small.
+     * @throws ReadOnlyBufferException   If the destination is read-only.
+     * @since 2.1
+     */
+    public void decode(ByteBuffer src, int srcWidth, int srcHeight, FloatBuffer dst, int dstWidth, int dstHeight) {
+        decode(
+            src, srcWidth, srcHeight,
+            dst, dstWidth, dstHeight,
+            0, 0, 0, 0
+        );
+    }
+
+    /**
+     * Decodes from a point in the source image to a point in the destination float buffer, as RGBA floats,
+     * filling the rest of the destination.
+     * <p>
+     * Equivalent to {@link #decode(ByteBuffer, int, int, FloatBuffer, int, int, int, int, int, int, int, int)}
+     * with a region of {@code dstWidth - dstX} x {@code dstHeight - dstY}.
+     *
+     * @param src       The source data.
+     * @param srcWidth  The width of the entire source image.
+     * @param srcHeight The height of the entire source image.
+     * @param dst       The destination data, which must have room for the entire destination image, at 4 floats per pixel.
+     * @param dstWidth  The width of the entire destination image.
+     * @param dstHeight The height of the entire destination image.
+     * @param srcX      The x-coordinate in the source image to decode from.
+     * @param srcY      The y-coordinate in the source image to decode from.
+     * @param dstX      The x-coordinate in the destination image to decode to.
+     * @param dstY      The y-coordinate in the destination image to decode to.
+     * @throws IllegalArgumentException  If any width or height is less than or equal to 0.
+     * @throws IndexOutOfBoundsException If either region falls outside of its image, or if either buffer has less remaining than its entire image requires.
+     * @throws ReadOnlyBufferException   If the destination is read-only.
+     * @since 2.1
+     */
+    public void decode(
+        ByteBuffer src, int srcWidth, int srcHeight,
+        FloatBuffer dst, int dstWidth, int dstHeight,
+        int srcX, int srcY, int dstX, int dstY
+    ) {
+        decode(
+            src, srcWidth, srcHeight,
+            dst, dstWidth, dstHeight,
+            srcX, srcY, dstX, dstY,
+            dstWidth - dstX, dstHeight - dstY
+        );
+    }
+
+    /**
+     * Decodes a region of one image into a region of a float buffer, as RGBA floats.
+     * <p>
+     * This is the float counterpart of
+     * {@link #decode(ByteBuffer, int, int, ByteBuffer, int, int, int, int, int, int, int, int)}, and works
+     * the same way, except that the destination holds 4 floats per pixel. The channel order is RGBA, for
+     * every format. Each channel is normalized to the range 0 to 1, except for BC6H, which is already
+     * floating point and is widened from half-floats.
+     *
+     * @param src       The source buffer containing the encoded image data.
+     * @param srcWidth  The width of the entire source image.
+     * @param srcHeight The height of the entire source image.
+     * @param dst       The destination buffer where the decoded image data will be stored, at 4 floats per pixel.
+     * @param dstWidth  The width of the entire destination image.
+     * @param dstHeight The height of the entire destination image.
+     * @param srcX      The x-coordinate in the source image to decode from.
+     * @param srcY      The y-coordinate in the source image to decode from.
+     * @param dstX      The x-coordinate in the destination image to decode to.
+     * @param dstY      The y-coordinate in the destination image to decode to.
+     * @param width     The width of the region to decode.
+     * @param height    The height of the region to decode.
+     * @throws IllegalArgumentException  If any width or height is less than or equal to 0.
+     * @throws IndexOutOfBoundsException If either region falls outside of its image, or if either buffer has less remaining than its entire image requires.
+     * @throws ReadOnlyBufferException   If the destination is read-only.
+     * @since 2.1
+     */
+    public void decode(
+        ByteBuffer src, int srcWidth, int srcHeight,
+        FloatBuffer dst, int dstWidth, int dstHeight,
+        int srcX, int srcY, int dstX, int dstY,
+        int width, int height
+    ) {
+        validate(
+            src, srcWidth, srcHeight,
+            dst, dstWidth, dstHeight, FLOATS_PER_PIXEL,
+            srcX, srcY, dstX, dstY,
+            width, height
+        );
+        decodeRegion(src, srcWidth, dst, dstWidth, true, srcX, srcY, dstX, dstY, width, height);
+    }
+
+    private void validate(
+        ByteBuffer src, int srcWidth, int srcHeight,
+        Buffer dst, int dstWidth, int dstHeight, int dstUnits,
+        int srcX, int srcY, int dstX, int dstY,
+        int width, int height
+    ) {
         if (width <= 0 || height <= 0) {
             throw new IllegalArgumentException("width (" + width + ") or height (" + height + ") is not positive");
         }
@@ -323,56 +460,126 @@ public abstract class BlockDecoder {
         if (src.remaining() < encodedByteSize(srcWidth, srcHeight)) {
             throw new IndexOutOfBoundsException("Not enough data in src buffer");
         }
-        if (dst.remaining() < decodedByteSize(dstWidth, dstHeight)) {
+        if (dst.remaining() < toIntSize((long) dstWidth * dstHeight * dstUnits, dstWidth, dstHeight)) {
             throw new IndexOutOfBoundsException("Not enough data in dst buffer");
         }
         if (dst.isReadOnly()) {
             throw new ReadOnlyBufferException();
         }
+    }
 
-        ByteOrder srcOrder = src.order();
-        ByteOrder dstOrder = dst.order();
-        src.order(ByteOrder.LITTLE_ENDIAN);
-        dst.order(ByteOrder.LITTLE_ENDIAN);
-
+    private void decodeRegion(
+        ByteBuffer src, int srcWidth,
+        Buffer dst, int dstWidth, boolean floats,
+        int srcX, int srcY, int dstX, int dstY,
+        int width, int height
+    ) {
+        int units = floats ? FLOATS_PER_PIXEL : bytesPerPixel;
         int srcBlocksW = (srcWidth + (BLOCK_WIDTH - 1)) / BLOCK_WIDTH;
-        int srcLineStride = srcBlocksW * bytesPerBlock;
-        int dstLineStride = dstWidth * bytesPerPixel;
+        int dstStride = dstWidth * units;
+        int srcOff = src.position();
+        int dstOff = dst.position();
+        try {
+            for (int y = 0; y < height; ) {
+                int blockY = (srcY + y) % BLOCK_HEIGHT;
+                int rows = Math.min(BLOCK_HEIGHT - blockY, height - y);
+                int srcRowPos = srcOff + (srcY + y) / BLOCK_HEIGHT * srcBlocksW * bytesPerBlock;
 
-        int srcBase = src.position();
-        int dstBase = dst.position();
-        for (int y = 0; y < height; ) {
-            int srcRowStart = ((srcY + y) / BLOCK_HEIGHT * srcLineStride);
-            int dstRowStart = ((dstY + y) * dstLineStride);
-            int blockY = (srcY + y) % BLOCK_HEIGHT;
-            int blockH = Math.min(BLOCK_HEIGHT - blockY, height - y);
+                for (int x = 0; x < width; ) {
+                    int blockX = (srcX + x) % BLOCK_WIDTH;
+                    int srcPos = srcRowPos + (srcX + x) / BLOCK_WIDTH * bytesPerBlock;
+                    int dstPos = dstOff + ((dstY + y) * dstWidth + (dstX + x)) * units;
 
-            for (int x = 0; x < width; ) {
-                int srcPos = srcBase + srcRowStart + ((srcX + x) / BLOCK_WIDTH * bytesPerBlock);
-                int dstPos = dstBase + dstRowStart + ((dstX + x) * bytesPerPixel);
-                int blockX = (srcX + x) % BLOCK_WIDTH;
-
-                if (blockX == 0 && x + BLOCK_WIDTH <= width && blockY == 0 && y + BLOCK_HEIGHT <= height) {
-                    int srcStep = bytesPerBlock;
-                    int dstStep = BLOCK_WIDTH * bytesPerPixel;
-                    do {
-                        decodeBlock(src, srcPos, dst, dstPos, dstLineStride);
-                        srcPos += srcStep;
-                        dstPos += dstStep;
-                        x += BLOCK_WIDTH;
-                    } while (x + BLOCK_WIDTH <= width);
-                } else {
-                    int blockW = Math.min(BLOCK_WIDTH - blockX, width - x);
-                    partialBlock(
-                        src, srcPos, dst, dstPos, dstLineStride,
-                        blockX, blockY, blockW, blockH);
-                    x += blockW;
+                    if (blockX == 0 && x + BLOCK_WIDTH <= width && rows == BLOCK_HEIGHT) {
+                        int n = Math.min(CHUNK, (width - x) / BLOCK_WIDTH);
+                        decodeRun(src, srcPos, n, dst, floats, units, dstPos, dstStride);
+                        x += n * BLOCK_WIDTH;
+                    } else {
+                        int cols = Math.min(BLOCK_WIDTH - blockX, width - x);
+                        decodePartial(src, srcPos, dst, floats, units, dstPos, dstStride, blockX, blockY, rows, cols);
+                        x += cols;
+                    }
                 }
+                y += rows;
             }
-            y += blockH;
+        } finally {
+            src.position(srcOff);
+            dst.position(dstOff);
         }
-        src.order(srcOrder);
-        dst.order(dstOrder);
+    }
+
+    private void decodeRun(
+        ByteBuffer src, int srcPos, int n,
+        Buffer dst, boolean floats, int units, int dstPos, int dstStride
+    ) {
+        byte[] srcArray;
+        int srcArrayPos;
+        if (src.hasArray()) {
+            srcArray = src.array();
+            srcArrayPos = src.arrayOffset() + srcPos;
+        } else {
+            src.position(srcPos);
+            src.get(srcScratch, 0, n * bytesPerBlock);
+            srcArray = srcScratch;
+            srcArrayPos = 0;
+        }
+
+        int blockUnits = BLOCK_WIDTH * units;
+        if (dst.hasArray()) {
+            decodeBlocks(srcArray, srcArrayPos, n, dst.array(), dst.arrayOffset() + dstPos, blockUnits, dstStride, floats);
+        } else {
+            Object scratch = floats ? floatScratch : byteScratch;
+            int stride = n * blockUnits;
+            decodeBlocks(srcArray, srcArrayPos, n, scratch, 0, blockUnits, stride, floats);
+            putRows(dst, dstPos, dstStride, scratch, 0, stride, BLOCK_HEIGHT, stride, floats);
+        }
+    }
+
+    private void decodePartial(
+        ByteBuffer src, int srcPos,
+        Buffer dst, boolean floats, int units, int dstPos, int dstStride,
+        int blockX, int blockY, int rows, int cols
+    ) {
+        src.position(srcPos);
+        src.get(srcScratch, 0, bytesPerBlock);
+
+        Object scratch = floats ? floatScratch : byteScratch;
+        int stride = BLOCK_WIDTH * units;
+        decodeBlocks(srcScratch, 0, 1, scratch, 0, stride, stride, floats);
+
+        int scratchPos = blockY * stride + blockX * units;
+        putRows(dst, dstPos, dstStride, scratch, scratchPos, stride, rows, cols * units, floats);
+    }
+
+    private void decodeBlocks(
+        byte[] src, int srcPos, int n,
+        Object dst, int dstPos, int blockUnits, int stride, boolean floats
+    ) {
+        if (floats) {
+            float[] d = (float[]) dst;
+            for (int i = 0; i < n; i++) {
+                decodeBlock(src, srcPos + i * bytesPerBlock, d, dstPos + i * blockUnits, stride);
+            }
+        } else {
+            byte[] d = (byte[]) dst;
+            for (int i = 0; i < n; i++) {
+                decodeBlock(src, srcPos + i * bytesPerBlock, d, dstPos + i * blockUnits, stride);
+            }
+        }
+    }
+
+    private static void putRows(
+        Buffer dst, int dstPos, int dstStride,
+        Object src, int srcPos, int srcStride, int rows, int length, boolean floats
+    ) {
+        for (int row = 0; row < rows; row++) {
+            dst.position(dstPos + row * dstStride);
+            if (floats) {
+                ((FloatBuffer) dst).put((float[]) src, srcPos + row * srcStride, length);
+            } else {
+                ((ByteBuffer) dst).put((byte[]) src, srcPos + row * srcStride, length);
+            }
+        }
     }
 
     /**
@@ -438,27 +645,6 @@ public abstract class BlockDecoder {
         }
         if (width > w - x || height > h - y) {
             throw new IndexOutOfBoundsException(label + " region (" + x + ", " + y + ", " + width + ", " + height + ") is outside of the region (" + w + ", " + h + ")");
-        }
-    }
-
-    private void partialBlock(
-        ByteBuffer src, int srcPos,
-        ByteBuffer dst, int dstPos, int lineStride,
-        int blockX, int blockY, int blockW, int blockH
-    ) {
-        if (this.scratch == null) {
-            this.scratch = ByteBuffer
-                .allocate(BLOCK_WIDTH * BLOCK_HEIGHT * bytesPerPixel);
-        }
-        ByteBuffer scratch = this.scratch;
-        int stride = BLOCK_WIDTH * bytesPerPixel;
-        decodeBlock(src, srcPos, scratch, 0, stride);
-
-        int offset = blockY * stride + blockX * bytesPerPixel;
-        for (int row = 0; row < blockH; row++) {
-            int srcOff = offset + (row * stride);
-            int dstOff = dstPos + (row * lineStride);
-            ByteIO.copy(scratch, srcOff, dst, dstOff, blockW * bytesPerPixel);
         }
     }
 

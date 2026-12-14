@@ -78,26 +78,32 @@ public final class BCTestUtils {
         }
     }
 
+    static FloatBuffer decodeFloats(BlockDecoder decoder, ByteBuffer src, int width, int height) {
+        FloatBuffer dst = FloatBuffer.allocate(width * height * 4);
+        decoder.decode(src, width, height, dst, width, height);
+        return dst;
+    }
+
     /**
      * Compares a decoded float buffer against reference half-float data, component by component,
      * starting at their current positions. Neither position is modified.
      * <p>
      * Every half-float is exactly representable as a float, so this expects an exact match.
      */
-    static void assertBufferEqualsHalfFloats(ByteBuffer actual, ByteBuffer expected) {
+    static void assertBufferEqualsHalfFloats(FloatBuffer actual, ByteBuffer expected) {
         int actualBase = actual.position();
         int expectedBase = expected.position();
         int count = expected.remaining() / 2;
 
-        if (actual.remaining() != count * 4) {
-            throw new AssertionError("Expected " + count * 4 + " bytes, but was " + actual.remaining());
+        if (actual.remaining() != count) {
+            throw new AssertionError("Expected " + count + " floats, but was " + actual.remaining());
         }
         for (int i = 0; i < count; i++) {
             // Read the halves little endian by hand, the reference buffer's order is incidental.
             int lo = expected.get(expectedBase + i * 2/**/) & 0xFF;
             int hi = expected.get(expectedBase + i * 2 + 1) & 0xFF;
 
-            float a = actual.getFloat(actualBase + i * 4);
+            float a = actual.get(actualBase + i);
             float e = Platform.float16ToFloat((short) (lo | hi << 8));
             if (Float.floatToIntBits(a) != Float.floatToIntBits(e)) {
                 throw new AssertionError(String.format(
@@ -107,19 +113,19 @@ public final class BCTestUtils {
     }
 
     /**
-     * Compares two buffers float by float, starting at their current positions.
+     * Compares decoded floats against reference bytes, scaled to 0 to 1, starting at their current positions.
      * Neither position is modified.
      */
-    static void assertBufferEqualsFloats(ByteBuffer actual, ByteBuffer expected) {
+    static void assertBufferEqualsFloats(FloatBuffer actual, ByteBuffer expected) {
         int actualBase = actual.position();
         int expectedBase = expected.position();
         int length = expected.remaining();
 
-        if (actual.remaining() != length * 4) {
-            throw new AssertionError("Expected " + length * 4 + " bytes, but was " + actual.remaining());
+        if (actual.remaining() != length) {
+            throw new AssertionError("Expected " + length + " floats, but was " + actual.remaining());
         }
         for (int i = 0; i < length; i++) {
-            float a = actual.getFloat(actualBase + i * 4);
+            float a = actual.get(actualBase + i);
             float e = Byte.toUnsignedInt(expected.get(expectedBase + i)) / 255.0f;
             if (Math.abs(a - e) > 0.002f) {
                 throw new AssertionError(String.format(

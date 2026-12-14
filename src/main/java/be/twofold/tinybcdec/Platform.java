@@ -3,7 +3,7 @@ package be.twofold.tinybcdec;
 import java.lang.invoke.*;
 
 final class Platform {
-    private static final MethodHandle Float16ToFloatHandle = findFloat16ToFloat();
+    private static final MethodHandle FLOAT16_TO_FLOAT = findFloat16ToFloat();
 
     private static MethodHandle findFloat16ToFloat() {
         MethodHandles.Lookup lookup = MethodHandles.lookup();
@@ -24,7 +24,7 @@ final class Platform {
 
     static float float16ToFloat(short floatBinary16) {
         try {
-            return (float) Float16ToFloatHandle.invokeExact(floatBinary16);
+            return (float) FLOAT16_TO_FLOAT.invokeExact(floatBinary16);
         } catch (Throwable e) {
             throw new RuntimeException(e);
         }

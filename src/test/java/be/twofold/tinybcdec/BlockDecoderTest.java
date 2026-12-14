@@ -111,6 +111,53 @@ class BlockDecoderTest {
         }
     }
 
+    @Test
+    void testFloatBufferMatchesFloatByteOutput() {
+        Random random = new Random(0);
+        int width = 13; // Deliberately not block aligned, to cover partial blocks too
+        int height = 7;
+        int floatCount = width * height * 4;
+
+        List<BlockDecoder> floatDecoders = floatDecoders();
+        List<BlockDecoder> decoders = decoders();
+        for (int i = 0; i < decoders.size(); i++) {
+            BlockDecoder floatDecoder = floatDecoders.get(i);
+            BlockDecoder decoder = decoders.get(i);
+            byte[] encoded = new byte[decoder.encodedByteSize(width, height)];
+            random.nextBytes(encoded);
+            FloatBuffer expected = floatDecoder.decode(ByteBuffer.wrap(encoded), width, height)
+                .order(ByteOrder.LITTLE_ENDIAN)
+                .asFloatBuffer();
+
+            // Array backed, decoded straight in
+            FloatBuffer heap = FloatBuffer.allocate(floatCount);
+            decoder.decode(ByteBuffer.wrap(encoded), width, height, heap, width, height);
+            assertThat(heap).isEqualTo(expected);
+
+            // Array backed with an array offset
+            FloatBuffer sliced = FloatBuffer.wrap(new float[floatCount + 5], 5, floatCount).slice();
+            decoder.decode(ByteBuffer.wrap(encoded), width, height, sliced, width, height);
+            assertThat(sliced).isEqualTo(expected);
+
+            // No array on either side, decoded via scratch
+            FloatBuffer direct = ByteBuffer.allocateDirect(floatCount * Float.BYTES).asFloatBuffer();
+            decoder.decode(ByteBuffer.wrap(encoded).asReadOnlyBuffer(), width, height, direct, width, height);
+            assertThat(direct).isEqualTo(expected);
+        }
+    }
+
+    @SuppressWarnings("removal") // Only to test them against the FloatBuffer path, until they are removed
+    private static List<BlockDecoder> floatDecoders() {
+        return List.of(
+            BlockDecoder.bc1Float(false), BlockDecoder.bc1Float(true),
+            BlockDecoder.bc2Float(), BlockDecoder.bc3Float(),
+            BlockDecoder.bc4Float(false), BlockDecoder.bc4Float(true),
+            BlockDecoder.bc5Float(false), BlockDecoder.bc5Float(true),
+            BlockDecoder.bc6hFloat(false), BlockDecoder.bc6hFloat(true),
+            BlockDecoder.bc7Float()
+        );
+    }
+
     private static List<BlockDecoder> decoders() {
         return List.of(
             BlockDecoder.bc1(false), BlockDecoder.bc1(true),

@@ -18,7 +18,7 @@ public class BC2Benchmark {
             try {
                 decoder = BlockDecoder.bc2();
                 src = BCTestUtils.readResource("/bc2.dds");
-                dst = ByteBuffer.allocate(256 * 256 * BC2.BPP);
+                dst = ByteBuffer.allocate(decoder.decodedByteSize(256, 256));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }

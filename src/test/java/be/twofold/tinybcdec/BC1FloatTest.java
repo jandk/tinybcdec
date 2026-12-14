@@ -7,13 +7,13 @@ import java.nio.*;
 
 class BC1FloatTest {
 
-    private final BlockDecoder decoder = BlockDecoder.bc1Float(false);
+    private final BlockDecoder decoder = BlockDecoder.bc1(false);
 
     @Test
     void testBC1() throws IOException {
         ByteBuffer src = BCTestUtils.readResource("/bc1a.dds");
 
-        ByteBuffer actual = decoder.decode(src.position(BCTestUtils.DDS_HEADER_SIZE), 256, 256);
+        FloatBuffer actual = BCTestUtils.decodeFloats(decoder, src.position(BCTestUtils.DDS_HEADER_SIZE), 256, 256);
         ByteBuffer expected = BCTestUtils.readPng("/bc1a.png", true);
 
         BCTestUtils.assertBufferEqualsFloats(actual, expected);
@@ -23,7 +23,7 @@ class BC1FloatTest {
     void testBC1NoAlpha() throws IOException {
         ByteBuffer src = BCTestUtils.readResource("/bc1.dds");
 
-        ByteBuffer actual = decoder.decode(src.position(BCTestUtils.DDS_HEADER_SIZE), 256, 256);
+        FloatBuffer actual = BCTestUtils.decodeFloats(decoder, src.position(BCTestUtils.DDS_HEADER_SIZE), 256, 256);
         ByteBuffer expected = BCTestUtils.readPng("/bc1.png", true);
 
         BCTestUtils.assertBufferEqualsFloats(actual, expected);

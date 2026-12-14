@@ -30,12 +30,15 @@ Every format except BC6H is decoded as BGRA, 4 bytes per pixel. Read as little e
 - BC6H is the exception: it is decoded as RGBA in little endian half-float (8 bytes per pixel), in that channel order
   rather than BGRA, with alpha set to 1.0.
 
-Every format also has a float variant, from the factory methods ending in `Float`. These decode to RGBA
-single-precision floats, 16 bytes per pixel. Mind the channel order: float output is RGBA, like BC6H, and not BGRA
-like the byte output.
+Every format can also be decoded to floats, by passing a `FloatBuffer` as the destination. This writes RGBA
+single-precision floats, 4 floats per pixel. Mind the channel order: float output is RGBA, like BC6H, and not BGRA like
+the byte output.
 
 - BC1 through BC5 and BC7 carry the same channels as their byte output, normalized to the range 0 to 1.
-- BC6H is already floating point, so `bc6hFloat` only widens each half-float channel to a full float.
+- BC6H is already floating point, so each half-float channel is only widened to a full float.
+
+The factory methods ending in `Float` are the older way to get the same floats, written into a `ByteBuffer` at 16
+bytes per pixel. They are deprecated, and will be removed in a future version.
 
 ## Usage
 
@@ -46,19 +49,20 @@ The following features are present:
 - Partial decodes: The width and height do not need to be a multiple of the block size (4 in this case). The output
   width and height can be smaller than the input, and the library will handle this.
 - BC6H: BC6H is decoded to a little endian half-float RGBA buffer, 8 bytes per pixel.
-- Float output: every format has a matching `Float` factory method, decoding straight to RGBA floats at 16 bytes per
-  pixel, so there is no conversion pass afterwards.
+- Float output: pass a `FloatBuffer` as the destination to decode straight to RGBA floats, 4 per pixel, so there is
+  no conversion pass afterwards.
 
 The library provides the `BlockDecoder` class, which can be used to decode. A new instance is created by one of the
 static factory methods. You can let the library create a new buffer, or pass an existing one to save allocations.
 
-After construction, decoders produce no heap allocations during decoding. Internal working state is pre-allocated and
-reused across calls. Note that this also means instances are **not thread-safe**: each thread must use its own decoder
-instance.
+After construction, decoders produce no heap allocations during decoding, apart from the result buffer when you let the
+library create one. Internal working state is pre-allocated and reused across calls. Note that this also means instances
+are **not thread-safe**: each thread must use its own decoder instance.
 
-Both the source and the destination are a `ByteBuffer`. They are read and written by absolute index, starting at the
-buffer's current position, so decoding never advances a position. Block data is little endian, so both buffers are
-switched to `ByteOrder.LITTLE_ENDIAN` while decoding and set back to their original order afterwards.
+The source is a `ByteBuffer`, the destination a `ByteBuffer` for byte output or a `FloatBuffer` for float output. Both
+are used starting at their current position, and when decoding returns, both positions are back where they were. In
+between, the positions do move, so a mark set on either buffer is discarded, and neither buffer may be used by another
+thread until the call returns. The byte order of the buffers does not matter, and is left as is.
 
 Given `src` is the compressed data, positioned at the start of the blocks, the following snippet decodes a BC1 texture
 into a newly allocated buffer.
@@ -103,12 +107,13 @@ decoder.decode(
 ```
 
 Both buffers must hold their entire image, not just the region, since the dimensions are what determine where a row
-starts. `encodedByteSize(width, height)` and `decodedByteSize(width, height)` return the sizes required.
+starts. `encodedByteSize(width, height)` and `decodedByteSize(width, height)` return the sizes required, in bytes. A
+float destination needs `width * height * 4` floats.
 
 ## Converting to an image
 
 The BGRA output maps directly onto the common image types, so these snippets need no per-pixel work. They apply to the
-byte output only, not to BC6H or the float variants, whose floating point output does not fit either.
+byte output only, not to BC6H or float output, whose floating point output does not fit either.
 
 For an AWT `BufferedImage`, the bytes are `TYPE_INT_ARGB` when read as little endian integers:
 
@@ -129,14 +134,12 @@ image.getPixelWriter().setPixels(
     PixelFormat.getByteBgraInstance(),bgra,width *4);
 ```
 
-The float output takes a little more work, as there is no ready made image type for it. This is BC6H, but any of the
-`Float` decoders works the same way, since they all produce four floats per pixel:
+The float output takes a little more work, as there is no ready made image type for it. This is BC6H, but any decoder
+works the same way when given a `FloatBuffer`, since they all produce four floats per pixel:
 
 ```java
-ByteBuffer rgba = BlockDecoder.bc6hFloat(false).decode(src, width, height);
-
 float[] pixels = new float[width * height * 4];
-rgba.order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(pixels);
+BlockDecoder.bc6h(false).decode(src, width, height, FloatBuffer.wrap(pixels), width, height);
 
 // AWT only deals in the 0 to 1 range, so anything outside it has to go before drawing.
 for (int i = 0; i < pixels.length; i++) {

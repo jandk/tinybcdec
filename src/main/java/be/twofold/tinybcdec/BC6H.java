@@ -1,10 +1,10 @@
 package be.twofold.tinybcdec;
 
-import java.nio.*;
 import java.util.*;
 
 final class BC6H extends BPTC {
-    static final int BPP = 8;
+    private static final int BPP = 8;
+    private static final int TILE_STRIDE = BLOCK_WIDTH * BPP;
 
     private static final List<Mode> MODES = List.of(
         new Mode(T, T, 10, +5, +5, +5, new short[]{0x0941, 0x0A41, 0x0E41, 0x000A, 0x010A, 0x020A, 0x0405, 0x0D41, 0x0904, 0x0505, 0x0E01, 0x0D04, 0x0605, 0x0E11, 0x0A04, 0x0805, 0x0E21, 0x0C05, 0x0E31}),
@@ -23,9 +23,10 @@ final class BC6H extends BPTC {
         new Mode(T, F, 16, +4, +4, +4, new short[]{0x000A, 0x010A, 0x020A, 0x0404, 0x10A6, 0x0504, 0x11A6, 0x0604, 0x12A6})
     );
 
+    private final boolean signed;
     private final Bits bits = new Bits();
     private final int[] colors = new int[16];
-    private final boolean signed;
+    private final byte[] tile = new byte[BLOCK_HEIGHT * BLOCK_WIDTH * BPP];
 
     BC6H(boolean signed) {
         super(BPP);
@@ -33,7 +34,7 @@ final class BC6H extends BPTC {
     }
 
     @Override
-    void decodeBlock(ByteBuffer src, int srcPos, ByteBuffer dst, int dstPos, int stride) {
+    void decodeBlock(byte[] src, int srcPos, byte[] dst, int dstPos, int stride) {
         Bits bits = this.bits;
         bits.read(src, srcPos);
 
@@ -99,14 +100,32 @@ final class BC6H extends BPTC {
                 long b = finalUnquantize(interpolate(colors[index + 2], colors[index + 6], weight), signed) & 0xFFFFL;
                 partitions >>>= 2;
 
-                int o = dstPos + x * BPP;
-                ByteIO.setLong(dst, o, r | g << 16 | b << 32 | 0x3C00_0000_0000_0000L);
+                int pos = dstPos + x * BPP;
+                ByteIO.setLong(dst, pos, r | g << 16 | b << 32 | 0x3C00_0000_0000_0000L);
             }
             dstPos += stride;
         }
     }
 
-    private void readOp(Bits bits, short op, int[] colors) {
+    @Override
+    void decodeBlock(byte[] src, int srcPos, float[] dst, int dstPos, int stride) {
+        byte[] tile = this.tile;
+        decodeBlock(src, srcPos, tile, 0, TILE_STRIDE);
+
+        for (int y = 0; y < BLOCK_HEIGHT; y++) {
+            for (int x = 0; x < BLOCK_WIDTH; x++) {
+                long rgba = ByteIO.getLong(tile, y * TILE_STRIDE + x * BPP);
+                int pos = dstPos + x * FLOATS_PER_PIXEL;
+                dst[pos/**/] = Platform.float16ToFloat((short) (rgba /*  */));
+                dst[pos + 1] = Platform.float16ToFloat((short) (rgba >>> 16));
+                dst[pos + 2] = Platform.float16ToFloat((short) (rgba >>> 32));
+                dst[pos + 3] = Platform.float16ToFloat((short) (rgba >>> 48));
+            }
+            dstPos += stride;
+        }
+    }
+
+    private static void readOp(Bits bits, short op, int[] colors) {
         // count | shift << 4 | index << 8 | (reverse ? 1 : 0) << 12
         int count = op & 0x0F;
         int shift = (op >>> 4) & 0x0F;
@@ -120,7 +139,7 @@ final class BC6H extends BPTC {
         colors[index] |= value << shift;
     }
 
-    private int mode(Bits bits) {
+    private static int mode(Bits bits) {
         int mode = bits.get(2);
         if (mode < 2) {
             return mode;
@@ -128,7 +147,7 @@ final class BC6H extends BPTC {
         return bits.get(3) + (mode * 8 - 14);
     }
 
-    private int unquantize(int value, int bits, boolean signed) {
+    private static int unquantize(int value, int bits, boolean signed) {
         if (signed) {
             return unquantizeSigned(value, bits);
         } else {
@@ -177,12 +196,12 @@ final class BC6H extends BPTC {
         }
     }
 
-    private int extendSign(int value, int bits) {
+    private static int extendSign(int value, int bits) {
         int signBit = 1 << (bits - 1);
         return (value ^ signBit) - signBit;
     }
 
-    private int transformInverse(int value, int value0, int bits, boolean signed) {
+    private static int transformInverse(int value, int value0, int bits, boolean signed) {
         value = (value + value0) & ((1 << bits) - 1);
         return signed ? extendSign(value, bits) : value;
     }

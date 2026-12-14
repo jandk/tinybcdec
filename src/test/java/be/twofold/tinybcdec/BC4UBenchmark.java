@@ -18,7 +18,7 @@ public class BC4UBenchmark {
             try {
                 decoder = BlockDecoder.bc4(false);
                 src = BCTestUtils.readResource("/bc4u.dds");
-                dst = ByteBuffer.allocate(256 * 256 * BC4U.BPP);
+                dst = ByteBuffer.allocate(decoder.decodedByteSize(256, 256));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }

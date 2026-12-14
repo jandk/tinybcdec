@@ -1,10 +1,11 @@
 package be.twofold.tinybcdec;
 
-import java.nio.*;
 import java.util.*;
 
 final class BC7 extends BPTC {
-    static final int BPP = 4;
+    private static final int BPP = 4;
+    private static final int TILE_STRIDE = BLOCK_WIDTH * BPP;
+    private static final int ALPHA_OFFSET = 8;
 
     private static final List<Mode> MODES = List.of(
         new Mode(3, 4, F, F, 4, 0, T, F, 3, 0),
@@ -17,19 +18,26 @@ final class BC7 extends BPTC {
         new Mode(2, 6, F, F, 5, 5, T, F, 2, 0)
     );
 
-    private static final int ALPHA_OFFSET = 8;
+    private static final float[] LUT = new float[256];
+
+    static {
+        for (int i = 0; i < LUT.length; i++) {
+            LUT[i] = i / 255.0f;
+        }
+    }
 
     private final Bits bits = new Bits();
     private final int[] colors = new int[3 * 2 * 4];
     private final int[] table = new int[3 * 8]; // Interpolated pixels per (subset, index)
+    private final byte[] tile = new byte[BLOCK_HEIGHT * BLOCK_WIDTH * BPP];
 
     BC7() {
         super(BPP);
     }
 
     @Override
-    void decodeBlock(ByteBuffer src, int srcPos, ByteBuffer dst, int dstPos, int stride) {
-        int modeIndex = Integer.numberOfTrailingZeros(ByteIO.getByte(src, srcPos));
+    void decodeBlock(byte[] src, int srcPos, byte[] dst, int dstPos, int stride) {
+        int modeIndex = Integer.numberOfTrailingZeros(src[srcPos]);
         if (modeIndex >= MODES.size()) {
             fillInvalidBlock(dst, dstPos, stride, BPP);
             return;
@@ -131,6 +139,24 @@ final class BC7 extends BPTC {
         }
     }
 
+    @Override
+    void decodeBlock(byte[] src, int srcPos, float[] dst, int dstPos, int stride) {
+        byte[] tile = this.tile;
+        decodeBlock(src, srcPos, tile, 0, TILE_STRIDE);
+
+        for (int y = 0; y < BLOCK_HEIGHT; y++) {
+            for (int x = 0; x < BLOCK_WIDTH; x++) {
+                int bgra = ByteIO.getInt(tile, y * TILE_STRIDE + x * BPP);
+                int pos = dstPos + x * FLOATS_PER_PIXEL;
+                dst[pos/**/] = LUT[(bgra >>> 16) & 0xFF];
+                dst[pos + 1] = LUT[(bgra >>> +8) & 0xFF];
+                dst[pos + 2] = LUT[(bgra /*  */) & 0xFF];
+                dst[pos + 3] = LUT[(bgra >>> 24) /*  */];
+            }
+            dstPos += stride;
+        }
+    }
+
     private static void buildTable(int[] colors, int[] table, byte[] weights, int ns, int ib) {
         int count = 1 << ib;
         for (int s = 0; s < ns; s++) {
@@ -173,7 +199,7 @@ final class BC7 extends BPTC {
     }
 
     private static void writePixels(
-        ByteBuffer dst, int dstPos, int stride,
+        byte[] dst, int dstPos, int stride,
         int[] table, long indexBits, int partitions, int ib
     ) {
         int mask = (1 << ib) - 1;
@@ -189,7 +215,7 @@ final class BC7 extends BPTC {
     }
 
     private static void writeRotatedPixels(
-        ByteBuffer dst, int dstPos, int stride,
+        byte[] dst, int dstPos, int stride,
         int[] table, long cIndexBits, long aIndexBits, int cb, int ab
     ) {
         int cMask = (1 << cb) - 1;

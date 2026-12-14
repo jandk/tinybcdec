@@ -18,7 +18,7 @@ public class BC5UBenchmark {
             try {
                 decoder = BlockDecoder.bc5(false);
                 src = BCTestUtils.readResource("/bc5u.dds");
-                dst = ByteBuffer.allocate(256 * 256 * BC5U.BPP);
+                dst = ByteBuffer.allocate(decoder.decodedByteSize(256, 256));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }

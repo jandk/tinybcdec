@@ -1,30 +1,50 @@
 package be.twofold.tinybcdec;
 
-import java.nio.*;
-
 final class BC3 extends BlockDecoder {
-    static final int BPP = 4;
+    private static final int BPP = 4;
 
     private final BC1 colorDecoder = new BC1(BC1Mode.BC2OR3);
-    private final byte[] alphas = new byte[8];
+    private final byte[] palette = new byte[8];
+    private final float[] floatPalette = new float[8];
 
     BC3() {
         super(BPP, 16);
     }
 
     @Override
-    void decodeBlock(ByteBuffer src, int srcPos, ByteBuffer dst, int dstPos, int stride) {
+    void decodeBlock(byte[] src, int srcPos, byte[] dst, int dstPos, int stride) {
         colorDecoder.decodeBlock(src, srcPos + 8, dst, dstPos/**/, stride);
         decodeAlpha(src, srcPos/**/, dst, dstPos + 3, stride);
     }
 
-    private void decodeAlpha(ByteBuffer src, int srcPos, ByteBuffer dst, int dstPos, int stride) {
-        byte[] alphas = this.alphas;
-        long indices = BC4U.buildAlphas(ByteIO.getLong(src, srcPos), alphas);
+    @Override
+    void decodeBlock(byte[] src, int srcPos, float[] dst, int dstPos, int stride) {
+        colorDecoder.decodeBlock(src, srcPos + 8, dst, dstPos/**/, stride);
+        decodeAlpha(src, srcPos/**/, dst, dstPos + 3, stride);
+    }
+
+    private void decodeAlpha(byte[] src, int srcPos, byte[] dst, int dstPos, int stride) {
+        byte[] palette = this.palette;
+        long indices = BC4U.buildPalette(ByteIO.getLong(src, srcPos), palette);
 
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
             for (int x = 0; x < BLOCK_WIDTH; x++) {
-                ByteIO.setByte(dst, dstPos + x * BPP, alphas[(int) (indices & 0x07)]);
+                byte alpha = palette[(int) (indices & 0x07)];
+                dst[dstPos + x * BPP] = alpha;
+                indices >>>= 3;
+            }
+            dstPos += stride;
+        }
+    }
+
+    private void decodeAlpha(byte[] src, int srcPos, float[] dst, int dstPos, int stride) {
+        float[] palette = this.floatPalette;
+        long indices = BC4U.buildPalette(ByteIO.getLong(src, srcPos), palette);
+
+        for (int y = 0; y < BLOCK_HEIGHT; y++) {
+            for (int x = 0; x < BLOCK_WIDTH; x++) {
+                float alpha = palette[(int) (indices & 0x07)];
+                dst[dstPos + x * FLOATS_PER_PIXEL] = alpha;
                 indices >>>= 3;
             }
             dstPos += stride;

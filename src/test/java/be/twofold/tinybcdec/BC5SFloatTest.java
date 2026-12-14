@@ -7,12 +7,13 @@ import java.nio.*;
 
 class BC5SFloatTest {
 
+    private final BlockDecoder decoder = BlockDecoder.bc5(true);
+
     @Test
-    void testBC5U() throws IOException {
+    void testBC5S() throws IOException {
         ByteBuffer src = BCTestUtils.readResource("/bc5s.dds");
 
-        ByteBuffer actual = BlockDecoder.bc5Float(true)
-            .decode(src.position(BCTestUtils.DDS_HEADER_SIZE), 256, 256);
+        FloatBuffer actual = BCTestUtils.decodeFloats(decoder, src.position(BCTestUtils.DDS_HEADER_SIZE), 256, 256);
         ByteBuffer expected = BCTestUtils.readPng("/bc5s.png", true);
 
         BCTestUtils.assertBufferEqualsFloats(actual, expected);

@@ -1,8 +1,11 @@
 package be.twofold.tinybcdec;
 
-import java.nio.*;
+import java.util.*;
 
 abstract class BPTC extends BlockDecoder {
+    static final boolean T = true;
+    static final boolean F = false;
+
     private static final int[][] PARTITIONS = {
         {},
         {0},
@@ -69,11 +72,8 @@ abstract class BPTC extends BlockDecoder {
         {0, 4, 9, 13, 17, 21, 26, 30, 34, 38, 43, 47, 51, 55, 60, 64},
     };
 
-    static final boolean T = true;
-    static final boolean F = false;
-
-    BPTC(int pixelStride) {
-        super(pixelStride, 16);
+    BPTC(int bytesPerPixel) {
+        super(bytesPerPixel, 16);
     }
 
     static int partitions(int numPartitions, int partition) {
@@ -108,9 +108,9 @@ abstract class BPTC extends BlockDecoder {
         return (e0 * (64 - weight) + e1 * weight + 32) >>> 6;
     }
 
-    static void fillInvalidBlock(ByteBuffer dst, int dstPos, int stride, int bpp) {
+    static void fillInvalidBlock(byte[] dst, int dstPos, int stride, int bytesPerPixel) {
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
-            ByteIO.fill(dst, dstPos, BLOCK_WIDTH * bpp, (byte) 0);
+            Arrays.fill(dst, dstPos, dstPos + BLOCK_WIDTH * bytesPerPixel, (byte) 0);
             dstPos += stride;
         }
     }
@@ -122,9 +122,9 @@ abstract class BPTC extends BlockDecoder {
         Bits() {
         }
 
-        void read(ByteBuffer buffer, int index) {
-            lo = ByteIO.getLong(buffer, index);
-            hi = ByteIO.getLong(buffer, index + 8);
+        void read(byte[] array, int offset) {
+            lo = ByteIO.getLong(array, offset);
+            hi = ByteIO.getLong(array, offset + 8);
         }
 
         int get(int count) {
