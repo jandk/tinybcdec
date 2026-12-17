@@ -25,7 +25,7 @@ final class BC3 extends BlockDecoder {
 
     private void decodeAlpha(byte[] src, int srcPos, byte[] dst, int dstPos, int stride) {
         byte[] palette = this.palette;
-        long indices = BC4U.buildPalette(ByteIO.getLong(src, srcPos), palette);
+        long indices = BC4.buildPaletteUnsigned(ByteIO.getLong(src, srcPos), palette);
 
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
             for (int x = 0; x < BLOCK_WIDTH; x++) {
@@ -39,7 +39,7 @@ final class BC3 extends BlockDecoder {
 
     private void decodeAlpha(byte[] src, int srcPos, float[] dst, int dstPos, int stride) {
         float[] palette = this.floatPalette;
-        long indices = BC4U.buildPalette(ByteIO.getLong(src, srcPos), palette);
+        long indices = BC4.buildPaletteUnsigned(ByteIO.getLong(src, srcPos), palette);
 
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
             for (int x = 0; x < BLOCK_WIDTH; x++) {

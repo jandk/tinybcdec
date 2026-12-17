@@ -117,7 +117,7 @@ public abstract class BlockDecoder {
      * @return The block decoder.
      */
     public static BlockDecoder bc4(boolean signed) {
-        return signed ? new BC4S() : new BC4U();
+        return new BC4(signed);
     }
 
     /**
@@ -130,7 +130,7 @@ public abstract class BlockDecoder {
      */
     @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc4Float(boolean signed) {
-        return new FloatBytes(signed ? new BC4S() : new BC4U());
+        return new FloatBytes(new BC4(signed));
     }
 
     /**
@@ -140,7 +140,7 @@ public abstract class BlockDecoder {
      * @return The block decoder.
      */
     public static BlockDecoder bc5(boolean signed) {
-        return signed ? new BC5S() : new BC5U();
+        return new BC5(signed);
     }
 
     /**
@@ -153,7 +153,7 @@ public abstract class BlockDecoder {
      */
     @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc5Float(boolean signed) {
-        return new FloatBytes(signed ? new BC5S() : new BC5U());
+        return new FloatBytes(new BC5(signed));
     }
 
     /**
@@ -649,6 +649,6 @@ public abstract class BlockDecoder {
     }
 
     static float lerp(float a, float b, float t) {
-        return Math.fma(t, b - a, a);
+        return t * (b - a) + a;
     }
 }
