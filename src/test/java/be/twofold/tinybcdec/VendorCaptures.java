@@ -91,6 +91,34 @@ final class VendorCaptures {
         return src.flip();
     }
 
+    static ByteBuffer bc4Grid(boolean bc3) {
+        long indices = 0;
+        for (int n = 15; n >= 0; n--) {
+            indices = indices << 3 | n % 8;
+        }
+
+        int bytesPerBlock = bc3 ? 16 : 8;
+        ByteBuffer src = ByteBuffer.allocate(256 * 256 * bytesPerBlock).order(ByteOrder.LITTLE_ENDIAN);
+        for (int e0 = 0; e0 < 256; e0++) {
+            for (int e1 = 0; e1 < 256; e1++) {
+                src.putLong(e0 | e1 << 8 | indices << 16);
+                if (bc3) {
+                    src.putLong(0xFFFFL);
+                }
+            }
+        }
+        return src.flip();
+    }
+
+    static int bc4Pixel(int i) {
+        int e0 = i >> 11;
+        int e1 = i >> 3 & 0xFF;
+        int index = i & 7;
+        int x = e1 * 4 + (index & 3);
+        int y = e0 * 4 + (index >> 2);
+        return y * 1024 + x;
+    }
+
     static void assertRawBits(float actual, float expected) {
         assertThat(Float.floatToRawIntBits(actual)).isEqualTo(Float.floatToRawIntBits(expected));
     }
