@@ -23,10 +23,10 @@ final class BC6H extends BPTC {
         new Mode(T, F, 16, +4, +4, +4, new short[]{0x000A, 0x010A, 0x020A, 0x0404, 0x10A6, 0x0504, 0x11A6, 0x0604, 0x12A6})
     );
 
-    private final boolean signed;
     private final Bits bits = new Bits();
     private final int[] colors = new int[16];
     private final byte[] tile = new byte[BLOCK_HEIGHT * BLOCK_WIDTH * BPP];
+    private final boolean signed;
 
     BC6H(boolean signed) {
         super(BPP);

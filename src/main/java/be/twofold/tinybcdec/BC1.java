@@ -3,11 +3,11 @@ package be.twofold.tinybcdec;
 final class BC1 extends BlockDecoder {
     private static final int BPP = 4;
 
+    private final int[] palette = new int[4];
+    private final float[] floatPalette = new float[16];
     private final boolean bc2Or3;
     private final int color3;
     private final float alpha3;
-    private final int[] palette = new int[4];
-    private final float[] floatPalette = new float[16];
 
     BC1(BC1Mode mode) {
         super(BPP, 8);
