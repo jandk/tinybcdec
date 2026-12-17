@@ -46,10 +46,45 @@ final class VendorCaptures {
         return captures;
     }
 
-    static ByteBuffer bc1Grid(int levels, int shift) {
-        ByteBuffer src = ByteBuffer.allocate(levels * levels * 8).order(ByteOrder.LITTLE_ENDIAN);
+    static void checkBC1Bytes(BlockDecoder decoder, boolean bc2Or3, float[] capture, int levels, int shift, int channel) {
+        int size = levels * 4;
+        ByteBuffer actual = decoder.decode(bc1Grid(levels, shift, bc2Or3), size, size);
+
+        for (int e0 = 0; e0 < levels; e0++) {
+            for (int e1 = 0; e1 < (bc2Or3 ? e0 : levels); e1++) {
+                for (int i = 0; i < 4; i++) {
+                    int expected = Math.round(capture[(e0 * levels + e1) * 4 + i] * 255.0f);
+                    int pos = (e0 * 4 * size + e1 * 4 + i) * 4 + channel;
+                    assertThat(Byte.toUnsignedInt(actual.get(pos))).isEqualTo(expected);
+                }
+            }
+        }
+    }
+
+    static void checkBC1Floats(BlockDecoder decoder, boolean bc2Or3, float[] capture, int levels, int shift, int channel) {
+        int size = levels * 4;
+        FloatBuffer actual = FloatBuffer.allocate(size * size * 4);
+        decoder.decode(bc1Grid(levels, shift, bc2Or3), size, size, actual, size, size);
+
+        for (int e0 = 0; e0 < levels; e0++) {
+            for (int e1 = 0; e1 < (bc2Or3 ? e0 : levels); e1++) {
+                for (int i = 0; i < 4; i++) {
+                    float expected = capture[(e0 * levels + e1) * 4 + i];
+                    int pos = (e0 * 4 * size + e1 * 4 + i) * 4 + channel;
+                    assertRawBits(actual.get(pos), expected);
+                }
+            }
+        }
+    }
+
+    private static ByteBuffer bc1Grid(int levels, int shift, boolean bc2Or3) {
+        int bytesPerBlock = bc2Or3 ? 16 : 8;
+        ByteBuffer src = ByteBuffer.allocate(levels * levels * bytesPerBlock).order(ByteOrder.LITTLE_ENDIAN);
         for (int e0 = 0; e0 < levels; e0++) {
             for (int e1 = 0; e1 < levels; e1++) {
+                if (bc2Or3) {
+                    src.putLong(-1L);
+                }
                 src.putShort((short) (e0 << shift)).putShort((short) (e1 << shift)).putInt(0xE4E4E4E4);
             }
         }
