@@ -3,10 +3,11 @@ package be.twofold.tinybcdec;
 final class BC2 extends BlockDecoder {
     private static final int BPP = 4;
 
-    private final BC1 colorDecoder = new BC1(BC1Mode.BC2OR3, Vendor.REFERENCE);
+    private final BC1 colorDecoder;
 
-    BC2() {
+    BC2(Vendor vendor) {
         super(BPP, 16);
+        colorDecoder = new BC1(BC1Mode.BC2OR3, vendor);
     }
 
     @Override
@@ -39,7 +40,7 @@ final class BC2 extends BlockDecoder {
 
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
             for (int x = 0; x < BLOCK_WIDTH; x++) {
-                float alpha = (alphas & 0x0F) * (1.0f / 15.0f);
+                float alpha = (alphas & 0x0F) / 15.0f;
                 dst[dstPos + x * FLOATS_PER_PIXEL] = alpha;
                 alphas >>>= 4;
             }

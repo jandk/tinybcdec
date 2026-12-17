@@ -84,11 +84,24 @@ public abstract class BlockDecoder {
 
     /**
      * Returns a block decoder for BC2, decoding to BGRA.
+     * <p>
+     * Equivalent to {@link #bc2(Vendor)} with {@link Vendor#REFERENCE}.
      *
      * @return The block decoder.
      */
     public static BlockDecoder bc2() {
-        return new BC2();
+        return bc2(Vendor.REFERENCE);
+    }
+
+    /**
+     * Returns a block decoder for BC2, decoding to BGRA, reproducing the results of the given vendor.
+     *
+     * @param vendor Whose decoding results to reproduce.
+     * @return The block decoder.
+     * @since 2.1
+     */
+    public static BlockDecoder bc2(Vendor vendor) {
+        return new BC2(vendor);
     }
 
     /**
@@ -100,7 +113,7 @@ public abstract class BlockDecoder {
      */
     @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc2Float() {
-        return new FloatBytes(new BC2());
+        return new FloatBytes(bc2());
     }
 
     /**
