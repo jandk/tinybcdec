@@ -144,7 +144,7 @@ final class BC4 extends BlockDecoder {
         return block >>> 16;
     }
 
-    private static void lerpPalette(float[] palette, float a0, float a1) {
+    static void lerpPalette(float[] palette, float a0, float a1) {
         palette[0] = a0;
         palette[1] = a1;
         if (a0 > a1) {

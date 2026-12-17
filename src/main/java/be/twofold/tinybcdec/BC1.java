@@ -37,7 +37,7 @@ final class BC1 extends BlockDecoder {
             buildPaletteIntel(c0, c1, fourColor, palette, color3);
         } else if (vendor == Vendor.AMD) {
             buildPaletteAmd(c0, c1, fourColor, palette, color3);
-        } else if (vendor == Vendor.NVIDIA) {
+        } else {
             buildPaletteNvidia(c0, c1, fourColor, palette, color3);
         }
 
@@ -76,17 +76,13 @@ final class BC1 extends BlockDecoder {
         palette[1] = bgr(r1, g1, b1);
 
         if (fourColor) {
-            palette[2] = bgr(lerp8(r0, r1, +85), lerp8(g0, g1, +85), lerp8(b0, b1, +85));
-            palette[3] = bgr(lerp8(r0, r1, 171), lerp8(g0, g1, 171), lerp8(b0, b1, 171));
+            palette[2] = bgr(BC.lerp8(r0, r1, +85), BC.lerp8(g0, g1, +85), BC.lerp8(b0, b1, +85));
+            palette[3] = bgr(BC.lerp8(r0, r1, 171), BC.lerp8(g0, g1, 171), BC.lerp8(b0, b1, 171));
         } else {
             // Simplified, bit exact to `128 * a + 128 * b + 128 >> 8`, divide out 128
             palette[2] = bgr(r0 + r1 + 1 >> 1, g0 + g1 + 1 >> 1, b0 + b1 + 1 >> 1);
             palette[3] = color3;
         }
-    }
-
-    private static int lerp8(int a, int b, int w) {
-        return (((256 - w) * a) + (w * b) + 128) >> 8;
     }
 
     private static void buildPaletteAmd(int c0, int c1, boolean fourColor, int[] palette, int color3) {
@@ -97,17 +93,13 @@ final class BC1 extends BlockDecoder {
         palette[1] = bgr(r1, g1, b1);
 
         if (fourColor) {
-            palette[2] = bgr(lerp6(r0, r1, 21), lerp6(g0, g1, 21), lerp6(b0, b1, 21));
-            palette[3] = bgr(lerp6(r0, r1, 43), lerp6(g0, g1, 43), lerp6(b0, b1, 43));
+            palette[2] = bgr(BC.lerp6(r0, r1, 21), BC.lerp6(g0, g1, 21), BC.lerp6(b0, b1, 21));
+            palette[3] = bgr(BC.lerp6(r0, r1, 43), BC.lerp6(g0, g1, 43), BC.lerp6(b0, b1, 43));
         } else {
             // Simplified, bit exact to `32 * a + 32 * b + 32 >> 6`, divide out 32
             palette[2] = bgr(r0 + r1 + 1 >> 1, g0 + g1 + 1 >> 1, b0 + b1 + 1 >> 1);
             palette[3] = color3;
         }
-    }
-
-    private static int lerp6(int a, int b, int w) {
-        return (((64 - w) * a) + (w * b) + 32) >> 6;
     }
 
     private static void buildPaletteNvidia(int c0, int c1, boolean fourColor, int[] palette, int color3) {
@@ -156,7 +148,7 @@ final class BC1 extends BlockDecoder {
                 buildPaletteIntel(c0, c1, fourColor, palette, color3);
             } else if (vendor == Vendor.AMD) {
                 buildPaletteAmd(c0, c1, fourColor, palette, color3);
-            } else if (vendor == Vendor.NVIDIA) {
+            } else {
                 buildPaletteNvidia(c0, c1, fourColor, palette, color3);
             }
             buildFloatPalette(palette, floatPalette);

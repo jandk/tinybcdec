@@ -79,7 +79,7 @@ public abstract class BlockDecoder {
      */
     @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc1Float(boolean opaque) {
-        return new FloatBytes(new BC1(opaque ? BC1Mode.OPAQUE : BC1Mode.NORMAL, Vendor.REFERENCE));
+        return new FloatBytes(bc1(opaque));
     }
 
     /**
@@ -118,11 +118,24 @@ public abstract class BlockDecoder {
 
     /**
      * Returns a block decoder for BC3, decoding to BGRA.
+     * <p>
+     * Equivalent to {@link #bc3(Vendor)} with {@link Vendor#REFERENCE}.
      *
      * @return The block decoder.
      */
     public static BlockDecoder bc3() {
-        return new BC3();
+        return bc3(Vendor.REFERENCE);
+    }
+
+    /**
+     * Returns a block decoder for BC3, decoding to BGRA, reproducing the results of the given vendor.
+     *
+     * @param vendor Whose decoding results to reproduce.
+     * @return The block decoder.
+     * @since 2.1
+     */
+    public static BlockDecoder bc3(Vendor vendor) {
+        return new BC3(vendor);
     }
 
     /**
@@ -134,7 +147,7 @@ public abstract class BlockDecoder {
      */
     @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc3Float() {
-        return new FloatBytes(new BC3());
+        return new FloatBytes(bc3());
     }
 
     /**
