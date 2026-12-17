@@ -29,7 +29,7 @@ final class BC3 extends BlockDecoder {
 
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
             for (int x = 0; x < BLOCK_WIDTH; x++) {
-                byte alpha = palette[(int) (indices & 0x07)];
+                byte alpha = palette[(int) indices & (palette.length - 1)];
                 dst[dstPos + x * BPP] = alpha;
                 indices >>>= 3;
             }
@@ -43,7 +43,7 @@ final class BC3 extends BlockDecoder {
 
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
             for (int x = 0; x < BLOCK_WIDTH; x++) {
-                float alpha = palette[(int) (indices & 0x07)];
+                float alpha = palette[(int) indices & (palette.length - 1)];
                 dst[dstPos + x * FLOATS_PER_PIXEL] = alpha;
                 indices >>>= 3;
             }

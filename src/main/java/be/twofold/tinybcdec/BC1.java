@@ -24,8 +24,8 @@ final class BC1 extends BlockDecoder {
     void decodeBlock(byte[] src, int srcPos, byte[] dst, int dstPos, int stride) {
         long block = ByteIO.getLong(src, srcPos);
 
-        int c0 = (int) (block/*   */) & 0xFFFF;
-        int c1 = (int) (block >>> 16) & 0xFFFF;
+        int c0 = (char) (block/*   */);
+        int c1 = (char) (block >>> 16);
 
         int r0 = (c0 >>> 11) & 0x1F;
         int g0 = (c0 >>> +5) & 0x3F;
@@ -60,7 +60,7 @@ final class BC1 extends BlockDecoder {
         int indices = (int) (block >>> 32);
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
             for (int x = 0; x < BLOCK_WIDTH; x++) {
-                int color = palette[indices & 0x03];
+                int color = palette[indices & (palette.length - 1)];
                 ByteIO.setInt(dst, dstPos + x * BPP, color);
                 indices >>>= 2;
             }
@@ -72,8 +72,8 @@ final class BC1 extends BlockDecoder {
     void decodeBlock(byte[] src, int srcPos, float[] dst, int dstPos, int stride) {
         long block = ByteIO.getLong(src, srcPos);
 
-        int c0 = (int) (block/*   */) & 0xFFFF;
-        int c1 = (int) (block >>> 16) & 0xFFFF;
+        int c0 = (char) (block/*   */);
+        int c1 = (char) (block >>> 16);
 
         float r0 = ((c0 >>> 11) & 0x1F) * (1.0f / 31.0f);
         float g0 = ((c0 >>> +5) & 0x3F) * (1.0f / 63.0f);

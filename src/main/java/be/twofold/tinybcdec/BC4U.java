@@ -17,7 +17,7 @@ final class BC4U extends BlockDecoder {
 
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
             for (int x = 0; x < BLOCK_WIDTH; x++) {
-                int alpha = palette[(int) (indices & 0x07)] & 0xFF;
+                int alpha = Byte.toUnsignedInt(palette[(int) indices & (palette.length - 1)]);
                 ByteIO.setInt(dst, dstPos + x * BPP, alpha * 0x01_0101 | 0xFF00_0000);
                 indices >>>= 3;
             }
@@ -33,7 +33,7 @@ final class BC4U extends BlockDecoder {
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
             for (int x = 0; x < BLOCK_WIDTH; x++) {
                 int pos = dstPos + x * FLOATS_PER_PIXEL;
-                float alpha = palette[(int) (indices & 0x07)];
+                float alpha = palette[(int) indices & (palette.length - 1)];
                 dst[pos/**/] = alpha;
                 dst[pos + 1] = alpha;
                 dst[pos + 2] = alpha;

@@ -95,9 +95,9 @@ final class BC6H extends BPTC {
                 indexBits >>>= ib;
 
                 int index = (partitions & 3) * 8;
-                long r = finalUnquantize(interpolate(colors[index/**/], colors[index + 4], weight), signed) & 0xFFFFL;
-                long g = finalUnquantize(interpolate(colors[index + 1], colors[index + 5], weight), signed) & 0xFFFFL;
-                long b = finalUnquantize(interpolate(colors[index + 2], colors[index + 6], weight), signed) & 0xFFFFL;
+                long r = (char) finalUnquantize(interpolate(colors[index/**/], colors[index + 4], weight), signed);
+                long g = (char) finalUnquantize(interpolate(colors[index + 1], colors[index + 5], weight), signed);
+                long b = (char) finalUnquantize(interpolate(colors[index + 2], colors[index + 6], weight), signed);
                 partitions >>>= 2;
 
                 int pos = dstPos + x * BPP;
