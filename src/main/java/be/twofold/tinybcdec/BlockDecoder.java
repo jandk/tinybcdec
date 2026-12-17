@@ -47,12 +47,26 @@ public abstract class BlockDecoder {
 
     /**
      * Returns a block decoder for BC1, decoding to BGRA.
+     * <p>
+     * Equivalent to {@link #bc1(boolean, Vendor)} with {@link Vendor#REFERENCE}.
      *
      * @param opaque Whether the transparent index of a three color block decodes to opaque black.
      * @return The block decoder.
      */
     public static BlockDecoder bc1(boolean opaque) {
-        return new BC1(opaque ? BC1Mode.OPAQUE : BC1Mode.NORMAL);
+        return bc1(opaque, Vendor.REFERENCE);
+    }
+
+    /**
+     * Returns a block decoder for BC1, decoding to BGRA, reproducing the results of the given vendor.
+     *
+     * @param opaque Whether the transparent index of a three color block decodes to opaque black.
+     * @param vendor Whose decoding results to reproduce.
+     * @return The block decoder.
+     * @since 2.1
+     */
+    public static BlockDecoder bc1(boolean opaque, Vendor vendor) {
+        return new BC1(opaque ? BC1Mode.OPAQUE : BC1Mode.NORMAL, vendor);
     }
 
     /**
@@ -65,7 +79,7 @@ public abstract class BlockDecoder {
      */
     @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc1Float(boolean opaque) {
-        return new FloatBytes(new BC1(opaque ? BC1Mode.OPAQUE : BC1Mode.NORMAL));
+        return new FloatBytes(new BC1(opaque ? BC1Mode.OPAQUE : BC1Mode.NORMAL, Vendor.REFERENCE));
     }
 
     /**

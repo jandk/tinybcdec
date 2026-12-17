@@ -3,7 +3,7 @@ package be.twofold.tinybcdec;
 final class BC2 extends BlockDecoder {
     private static final int BPP = 4;
 
-    private final BC1 colorDecoder = new BC1(BC1Mode.BC2OR3);
+    private final BC1 colorDecoder = new BC1(BC1Mode.BC2OR3, Vendor.REFERENCE);
 
     BC2() {
         super(BPP, 16);
