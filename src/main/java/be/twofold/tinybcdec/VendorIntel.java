@@ -5,18 +5,18 @@ final class VendorIntel {
     }
 
     static void bc1Palette(int c0, int c1, boolean fourColor, int[] palette, int color3) {
-        int r0 = BC.expand5((c0 >>> 11) & 0x1F), g0 = BC.expand6((c0 >>> 5) & 0x3F), b0 = BC.expand5(c0 & 0x1F);
-        int r1 = BC.expand5((c1 >>> 11) & 0x1F), g1 = BC.expand6((c1 >>> 5) & 0x3F), b1 = BC.expand5(c1 & 0x1F);
+        int r0 = BC1.expand5((c0 >>> 11) & 0x1F), g0 = BC1.expand6((c0 >>> 5) & 0x3F), b0 = BC1.expand5(c0 & 0x1F);
+        int r1 = BC1.expand5((c1 >>> 11) & 0x1F), g1 = BC1.expand6((c1 >>> 5) & 0x3F), b1 = BC1.expand5(c1 & 0x1F);
 
-        palette[0] = BC.bgr(r0, g0, b0);
-        palette[1] = BC.bgr(r1, g1, b1);
+        palette[0] = BC1.bgr(r0, g0, b0);
+        palette[1] = BC1.bgr(r1, g1, b1);
 
         if (fourColor) {
-            palette[2] = BC.bgr(bc13Lerp(r0, r1, +85), bc13Lerp(g0, g1, +85), bc13Lerp(b0, b1, +85));
-            palette[3] = BC.bgr(bc13Lerp(r0, r1, 171), bc13Lerp(g0, g1, 171), bc13Lerp(b0, b1, 171));
+            palette[2] = BC1.bgr(bc13Lerp(r0, r1, +85), bc13Lerp(g0, g1, +85), bc13Lerp(b0, b1, +85));
+            palette[3] = BC1.bgr(bc13Lerp(r0, r1, 171), bc13Lerp(g0, g1, 171), bc13Lerp(b0, b1, 171));
         } else {
             // Simplified, bit exact to `128 * a + 128 * b + 128 >> 8`, divide out 128
-            palette[2] = BC.bgr((r0 + r1 + 1) >> 1, (g0 + g1 + 1) >> 1, (b0 + b1 + 1) >> 1);
+            palette[2] = BC1.bgr((r0 + r1 + 1) >> 1, (g0 + g1 + 1) >> 1, (b0 + b1 + 1) >> 1);
             palette[3] = color3;
         }
     }

@@ -5,17 +5,17 @@ final class VendorNvidia {
     }
 
     static void bc1Palette(int c0, int c1, boolean fourColor, int[] palette, int color3) {
-        int r0 = (c0 >>> 11) & 0x1F, g0 = BC.expand6((c0 >>> 5) & 0x3F), b0 = c0 & 0x1F;
-        int r1 = (c1 >>> 11) & 0x1F, g1 = BC.expand6((c1 >>> 5) & 0x3F), b1 = c1 & 0x1F;
+        int r0 = (c0 >>> 11) & 0x1F, g0 = BC1.expand6((c0 >>> 5) & 0x3F), b0 = c0 & 0x1F;
+        int r1 = (c1 >>> 11) & 0x1F, g1 = BC1.expand6((c1 >>> 5) & 0x3F), b1 = c1 & 0x1F;
 
-        palette[0] = BC.bgr(BC.expand5(r0), g0, BC.expand5(b0));
-        palette[1] = BC.bgr(BC.expand5(r1), g1, BC.expand5(b1));
+        palette[0] = BC1.bgr(BC1.expand5(r0), g0, BC1.expand5(b0));
+        palette[1] = BC1.bgr(BC1.expand5(r1), g1, BC1.expand5(b1));
 
         if (fourColor) {
-            palette[2] = BC.bgr((((2 * r0) + r1) * 22) >> 3, bc1Green(g0, g1, 80), (((2 * b0) + b1) * 22) >> 3);
-            palette[3] = BC.bgr(((r0 + (2 * r1)) * 22) >> 3, bc1Green(g1, g0, 80), ((b0 + (2 * b1)) * 22) >> 3);
+            palette[2] = BC1.bgr((((2 * r0) + r1) * 22) >> 3, bc1Green(g0, g1, 80), (((2 * b0) + b1) * 22) >> 3);
+            palette[3] = BC1.bgr(((r0 + (2 * r1)) * 22) >> 3, bc1Green(g1, g0, 80), ((b0 + (2 * b1)) * 22) >> 3);
         } else {
-            palette[2] = BC.bgr(((r0 + r1) * 33) >> 3, bc1Green(g0, g1, 128), ((b0 + b1) * 33) >> 3);
+            palette[2] = BC1.bgr(((r0 + r1) * 33) >> 3, bc1Green(g0, g1, 128), ((b0 + b1) * 33) >> 3);
             palette[3] = color3;
         }
     }

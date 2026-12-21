@@ -89,6 +89,18 @@ final class BC1 extends BlockDecoder {
         }
     }
 
+    static int expand5(int i) {
+        return i << 3 | i >> 2;
+    }
+
+    static int expand6(int i) {
+        return i << 2 | i >> 4;
+    }
+
+    static int bgr(int r, int g, int b) {
+        return b | g << 8 | r << 16 | 0xFF000000;
+    }
+
     private static void buildFloatPalette(int[] palette, float[] floatPalette) {
         for (int i = 0; i < 4; i++) {
             int color = palette[i];
@@ -98,5 +110,4 @@ final class BC1 extends BlockDecoder {
             floatPalette[i * 4 + 3] = (color >>> 24 /*  */) / 255.0f; // A
         }
     }
-
 }
