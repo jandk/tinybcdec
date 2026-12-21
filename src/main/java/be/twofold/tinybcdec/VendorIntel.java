@@ -46,7 +46,7 @@ final class VendorIntel {
         return (((256 - w) * a) + (w * b) + 128) >> 8;
     }
 
-    static void bc4Palette(int a0, int a1, boolean signed, int[] values, byte[] palette){
+    static void bc4Palette(int a0, int a1, boolean signed, int[] values, byte[] palette) {
         bc4Values(a0, a1, signed, values);
         for (int i = 0; i < 8; i++) {
             int v = values[i];
@@ -56,7 +56,7 @@ final class VendorIntel {
         }
     }
 
-    static void bc4Palette(int a0, int a1, boolean signed, int[] values, float[] palette){
+    static void bc4Palette(int a0, int a1, boolean signed, int[] values, float[] palette) {
         bc4Values(a0, a1, signed, values);
         for (int i = 0; i < 8; i++) {
             int v = values[i];
