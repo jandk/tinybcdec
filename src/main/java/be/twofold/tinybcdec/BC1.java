@@ -28,7 +28,7 @@ final class BC1 extends BlockDecoder {
 
         int c0 = (char) (block/*   */);
         int c1 = (char) (block >>> 16);
-        boolean fourColor = c0 > c1 || bc2Or3;
+        boolean fourColor = bc2Or3 || c0 > c1;
 
         // If for speed and bytecode size
         if (vendor == Vendor.REFERENCE) {
@@ -139,7 +139,7 @@ final class BC1 extends BlockDecoder {
         int c1 = (char) (block >>> 16);
 
         float[] floatPalette = this.floatPalette;
-        boolean fourColor = c0 > c1 || bc2Or3;
+        boolean fourColor = bc2Or3 || c0 > c1;
         if (vendor == Vendor.REFERENCE) {
             buildPaletteReference(c0, c1, fourColor, floatPalette, alpha3);
         } else {
