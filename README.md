@@ -51,6 +51,7 @@ The following features are present:
 - BC6H: BC6H is decoded to a little endian half-float RGBA buffer, 8 bytes per pixel.
 - Float output: pass a `FloatBuffer` as the destination to decode straight to RGBA floats, 4 per pixel, so there is
   no conversion pass afterwards.
+- Vendor matching: reproduce the exact output of Intel, AMD or NVIDIA GPUs for BC1 through BC5.
 
 The library provides the `BlockDecoder` class, which can be used to decode. A new instance is created by one of the
 static factory methods. You can let the library create a new buffer, or pass an existing one to save allocations.
@@ -109,6 +110,32 @@ decoder.decode(
 Both buffers must hold their entire image, not just the region, since the dimensions are what determine where a row
 starts. `encodedByteSize(width, height)` and `decodedByteSize(width, height)` return the sizes required, in bytes. A
 float destination needs `width * height * 4` floats.
+
+## Matching a GPU
+
+BC1 through BC5 leave part of the rounding to the implementation, so GPUs from different vendors decode the same
+block to slightly different values. By default the library returns the exact result, with every value correctly
+rounded. If you need the output of a specific GPU instead, for example to compare against a capture or a rendered
+frame, pass a `Vendor`:
+
+```java
+BlockDecoder decoder = BlockDecoder.bc1(true, Vendor.NVIDIA);
+```
+
+- `Vendor.REFERENCE` is the exact result, and the default.
+- `Vendor.INTEL`, `Vendor.AMD` and `Vendor.NVIDIA` match that vendor's hardware bit for bit, for both byte and float
+  output. I verified this against every endpoint combination, captured on an Intel Core i3-1315U, an AMD Radeon 780M
+  and an NVIDIA RTX 5090.
+
+The vendor formulas are the ones Fabian Giesen published in
+[GPU BCn decoding](https://fgiesen.wordpress.com/2021/10/04/gpu-bcn-decoding/) in 2021, and current hardware still
+decodes exactly that way.
+
+There is one known difference: for unsigned BC4 and BC5, AMD's float output is off by one in the last bit for about
+0.08% of its internal values. The library returns the correctly rounded float there. The post describes the same
+last-bit quirk for AMD.
+
+BC6H and BC7 are specified exactly, so every GPU agrees, and their factories have no vendor parameter.
 
 ## Converting to an image
 
@@ -207,3 +234,6 @@ This is done by using fixed point arithmetic for BC1 through 5. Check out
 [GenerateRescale.java](https://github.com/jandk/tinybcdec/blob/main/src/test/java/be/twofold/tinybcdec/GenerateRescale.java)
 for how these scale factors are calculated. My unsigned results all line up with what
 [bcdec](https://github.com/iOrange/bcdec/) does.
+
+The reference float output is exact as well: every value is a single, correctly rounded division of an integer by the
+format's maximum, not a rounded byte divided by 255.
