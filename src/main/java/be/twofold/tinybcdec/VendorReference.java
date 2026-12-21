@@ -8,14 +8,14 @@ final class VendorReference {
         int r0 = c0 >>> 11 & 0x1F, g0 = c0 >>> 5 & 0x3F, b0 = c0 & 0x1F;
         int r1 = c1 >>> 11 & 0x1F, g1 = c1 >>> 5 & 0x3F, b1 = c1 & 0x1F;
 
-        palette[0] = BC.bgr(scale031(r0), scale063(g0), scale031(b0));
-        palette[1] = BC.bgr(scale031(r1), scale063(g1), scale031(b1));
+        palette[0] = BC1.bgr(scale031(r0), scale063(g0), scale031(b0));
+        palette[1] = BC1.bgr(scale031(r1), scale063(g1), scale031(b1));
 
         if (fourColor) {
-            palette[2] = BC.bgr(scale093(2 * r0 + r1), scale189(2 * g0 + g1), scale093(2 * b0 + b1));
-            palette[3] = BC.bgr(scale093(r0 + 2 * r1), scale189(g0 + 2 * g1), scale093(b0 + 2 * b1));
+            palette[2] = BC1.bgr(scale093(2 * r0 + r1), scale189(2 * g0 + g1), scale093(2 * b0 + b1));
+            palette[3] = BC1.bgr(scale093(r0 + 2 * r1), scale189(g0 + 2 * g1), scale093(b0 + 2 * b1));
         } else {
-            palette[2] = BC.bgr(scale062(r0 + r1), scale126(g0 + g1), scale062(b0 + b1));
+            palette[2] = BC1.bgr(scale062(r0 + r1), scale126(g0 + g1), scale062(b0 + b1));
             palette[3] = color3;
         }
     }
