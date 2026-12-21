@@ -20,17 +20,7 @@ final class BC4 extends BlockDecoder {
         long block = ByteIO.getLong(src, srcPos);
         byte[] palette = this.palette;
 
-        if (vendor == Vendor.REFERENCE) {
-            if (signed) {
-                VendorReference.bc4PaletteSigned(block, palette);
-            } else {
-                VendorReference.bc4PaletteUnsigned(block, palette);
-            }
-        } else {
-            int[] vendorPalette = this.vendorPalette;
-            buildPaletteVendor(block, signed, vendor, vendorPalette);
-            vendor.range(signed).toBytes(vendorPalette, palette);
-        }
+        bytePalette(block, signed, vendor, vendorPalette, palette);
 
         long indices = block >>> 16;
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
@@ -43,34 +33,27 @@ final class BC4 extends BlockDecoder {
         }
     }
 
-    static void buildPaletteVendor(long block, boolean signed, Vendor vendor, int[] vendorPalette) {
+    static void bytePalette(long block, boolean signed, Vendor vendor, int[] vendorPalette, byte[] palette) {
         int a0 = signed ? Math.max(-127, (byte) (block/*  */)) : (int) (block/*  */) & 0xFF;
         int a1 = signed ? Math.max(-127, (byte) (block >>> 8)) : (int) (block >>> 8) & 0xFF;
-        if (vendor == Vendor.INTEL) {
-            VendorIntel.bc4Palette(a0, a1, signed, vendorPalette);
+
+        if (vendor == Vendor.REFERENCE) {
+            VendorReference.bc4Palette(a0, a1, signed, palette);
+        } else if (vendor == Vendor.INTEL) {
+            VendorIntel.bc4Palette(a0, a1, signed, vendorPalette, palette);
         } else if (vendor == Vendor.AMD) {
-            VendorAmd.bc4Palette(a0, a1, signed, vendorPalette);
+            VendorAmd.bc4Palette(a0, a1, signed, vendorPalette, palette);
         } else {
-            VendorNvidia.bc4Palette(a0, a1, signed, vendorPalette);
+            VendorNvidia.bc4Palette(a0, a1, signed, vendorPalette, palette);
         }
     }
 
     @Override
     void decodeBlock(byte[] src, int srcPos, float[] dst, int dstPos, int stride) {
         long block = ByteIO.getLong(src, srcPos);
-
         float[] palette = this.floatPalette;
-        if (vendor == Vendor.REFERENCE) {
-            if (signed) {
-                VendorReference.bc4PaletteSigned(block, palette);
-            } else {
-                VendorReference.bc4PaletteUnsigned(block, palette);
-            }
-        } else {
-            int[] vendorPalette = this.vendorPalette;
-            buildPaletteVendor(block, signed, vendor, vendorPalette);
-            vendor.range(signed).toFloats(vendorPalette, palette);
-        }
+
+        floatPalette(block, signed, vendor, vendorPalette, palette);
 
         long indices = block >>> 16;
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
@@ -84,6 +67,20 @@ final class BC4 extends BlockDecoder {
                 indices >>>= 3;
             }
             dstPos += stride;
+        }
+    }
+
+    static void floatPalette(long block, boolean signed, Vendor vendor, int[] vendorPalette, float[] palette) {
+        int a0 = signed ? Math.max(-127, (byte) (block/*  */)) : (int) (block/*  */) & 0xFF;
+        int a1 = signed ? Math.max(-127, (byte) (block >>> 8)) : (int) (block >>> 8) & 0xFF;
+        if (vendor == Vendor.REFERENCE) {
+            VendorReference.bc4Palette(a0, a1, signed, palette);
+        } else if (vendor == Vendor.INTEL) {
+            VendorIntel.bc4Palette(a0, a1, signed, vendorPalette, palette);
+        } else if (vendor == Vendor.AMD) {
+            VendorAmd.bc4Palette(a0, a1, signed, vendorPalette, palette);
+        } else {
+            VendorNvidia.bc4Palette(a0, a1, signed, vendorPalette, palette);
         }
     }
 }

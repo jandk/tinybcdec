@@ -24,22 +24,8 @@ final class BC5 extends BlockDecoder {
         byte[] rPalette = this.rPalette;
         byte[] gPalette = this.gPalette;
 
-        if (vendor == Vendor.REFERENCE) {
-            if (signed) {
-                VendorReference.bc4PaletteSigned(rBlock, rPalette);
-                VendorReference.bc4PaletteSigned(gBlock, gPalette);
-            } else {
-                VendorReference.bc4PaletteUnsigned(rBlock, rPalette);
-                VendorReference.bc4PaletteUnsigned(gBlock, gPalette);
-            }
-        } else {
-            int[] vendorPalette = this.vendorPalette;
-            VendorRange range = vendor.range(signed);
-            BC4.buildPaletteVendor(rBlock, signed, vendor, vendorPalette);
-            range.toBytes(vendorPalette, rPalette);
-            BC4.buildPaletteVendor(gBlock, signed, vendor, vendorPalette);
-            range.toBytes(vendorPalette, gPalette);
-        }
+        BC4.bytePalette(rBlock, signed, vendor, vendorPalette, rPalette);
+        BC4.bytePalette(gBlock, signed, vendor, vendorPalette, gPalette);
 
         long rIndices = rBlock >>> 16;
         long gIndices = gBlock >>> 16;
@@ -62,22 +48,8 @@ final class BC5 extends BlockDecoder {
         float[] rPalette = this.floatRPalette;
         float[] gPalette = this.floatGPalette;
 
-        if (vendor == Vendor.REFERENCE) {
-            if (signed) {
-                VendorReference.bc4PaletteSigned(rBlock, rPalette);
-                VendorReference.bc4PaletteSigned(gBlock, gPalette);
-            } else {
-                VendorReference.bc4PaletteUnsigned(rBlock, rPalette);
-                VendorReference.bc4PaletteUnsigned(gBlock, gPalette);
-            }
-        } else {
-            int[] vendorPalette = this.vendorPalette;
-            VendorRange range = vendor.range(signed);
-            BC4.buildPaletteVendor(rBlock, signed, vendor, vendorPalette);
-            range.toFloats(vendorPalette, rPalette);
-            BC4.buildPaletteVendor(gBlock, signed, vendor, vendorPalette);
-            range.toFloats(vendorPalette, gPalette);
-        }
+        BC4.floatPalette(rBlock, signed, vendor, vendorPalette, rPalette);
+        BC4.floatPalette(gBlock, signed, vendor, vendorPalette, gPalette);
 
         long rIndices = rBlock >>> 16;
         long gIndices = gBlock >>> 16;

@@ -82,10 +82,15 @@ final class VendorReference {
         }
     }
 
-    static void bc4PaletteSigned(long block, byte[] palette) {
-        int a0 = Math.max(-127, (byte) (block/*  */));
-        int a1 = Math.max(-127, (byte) (block >>> 8));
+    static void bc4Palette(int a0, int a1, boolean signed, byte[] palette) {
+        if (signed) {
+            bc4PaletteSigned(a0, a1, palette);
+        } else {
+            bc4PaletteUnsigned(a0, a1, palette);
+        }
+    }
 
+    private static void bc4PaletteSigned(int a0, int a1, byte[] palette) {
         palette[0] = (byte) scale127(a0);
         palette[1] = (byte) scale127(a1);
 
@@ -118,10 +123,7 @@ final class VendorReference {
         return (i * 13159 + 8388708) >>> 16;
     }
 
-    static void bc4PaletteUnsigned(long block, byte[] palette) {
-        int a0 = (int) (block/*  */) & 0xFF;
-        int a1 = (int) (block >>> 8) & 0xFF;
-
+    private static void bc4PaletteUnsigned(int a0, int a1, byte[] palette) {
         palette[0] = (byte) a0;
         palette[1] = (byte) a1;
 
@@ -150,17 +152,12 @@ final class VendorReference {
         return (i * 819 + 1893) >>> 12;
     }
 
-    static void bc4PaletteSigned(long block, float[] palette) {
-        int a0 = Math.max(-127, (byte) (block/*  */)) + 127;
-        int a1 = Math.max(-127, (byte) (block >>> 8)) + 127;
-        bc4PaletteLerp(palette, a0, a1, 254);
-    }
-
-    static void bc4PaletteUnsigned(long block, float[] palette) {
-        int blockInt = (int) block;
-        int a0 = (blockInt/*  */) & 0xFF;
-        int a1 = (blockInt >>> 8) & 0xFF;
-        bc4PaletteLerp(palette, a0, a1, 255);
+    static void bc4Palette(int a0, int a1, boolean signed, float[] palette) {
+        if (signed) {
+            bc4PaletteLerp(palette, a0 + 127, a1 + 127, 254);
+        } else {
+            bc4PaletteLerp(palette, a0/*  */, a1/*  */, 255);
+        }
     }
 
     private static void bc4PaletteLerp(float[] palette, int a0, int a1, int max) {

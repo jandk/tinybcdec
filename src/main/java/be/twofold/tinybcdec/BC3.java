@@ -28,23 +28,18 @@ final class BC3 extends BlockDecoder {
 
     private void decodeAlpha(byte[] src, int srcPos, byte[] dst, int dstPos, int stride) {
         long block = ByteIO.getLong(src, srcPos);
-
         byte[] palette = this.palette;
-        if (vendor == Vendor.REFERENCE) {
-            VendorReference.bc4PaletteUnsigned(block, palette);
-        } else {
-            int a0 = (int) (block/*  */) & 0xFF;
-            int a1 = (int) (block >>> 8) & 0xFF;
-            palette[0] = (byte) a0;
-            palette[1] = (byte) a1;
 
-            if (vendor == Vendor.INTEL) {
-                VendorIntel.bc3Palette(a0, a1, palette);
-            } else if (vendor == Vendor.AMD) {
-                VendorAmd.bc3Palette(a0, a1, palette);
-            } else {
-                VendorNvidia.bc3Palette(a0, a1, palette);
-            }
+        int a0 = (int) (block/*  */) & 0xFF;
+        int a1 = (int) (block >>> 8) & 0xFF;
+        if (vendor == Vendor.REFERENCE) {
+            VendorReference.bc4Palette(a0, a1, false, palette);
+        } else if (vendor == Vendor.INTEL) {
+            VendorIntel.bc3Palette(a0, a1, palette);
+        } else if (vendor == Vendor.AMD) {
+            VendorAmd.bc3Palette(a0, a1, palette);
+        } else {
+            VendorNvidia.bc3Palette(a0, a1, palette);
         }
 
         long indices = block >>> 16;
@@ -60,16 +55,14 @@ final class BC3 extends BlockDecoder {
 
     private void decodeAlpha(byte[] src, int srcPos, float[] dst, int dstPos, int stride) {
         long block = ByteIO.getLong(src, srcPos);
-
         float[] floatPalette = this.floatPalette;
+
+        int a0 = (int) (block/*  */) & 0xFF;
+        int a1 = (int) (block >>> 8) & 0xFF;
         if (vendor == Vendor.REFERENCE) {
-            VendorReference.bc4PaletteUnsigned(block, floatPalette);
+            VendorReference.bc4Palette(a0, a1, false, floatPalette);
         } else {
             byte[] palette = this.palette;
-            int a0 = (int) (block/*  */) & 0xFF;
-            int a1 = (int) (block >>> 8) & 0xFF;
-            floatPalette[0] = a0 / 255.0f;
-            floatPalette[1] = a1 / 255.0f;
             if (vendor == Vendor.INTEL) {
                 VendorIntel.bc3Palette(a0, a1, palette);
             } else if (vendor == Vendor.AMD) {
@@ -92,7 +85,7 @@ final class BC3 extends BlockDecoder {
     }
 
     private static void buildFloatPalette(byte[] palette, float[] floatPalette) {
-        for (int i = 2; i < palette.length; i++) {
+        for (int i = 0; i < palette.length; i++) {
             floatPalette[i] = Byte.toUnsignedInt(palette[i]) / 255.0f;
         }
     }

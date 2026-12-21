@@ -22,6 +22,9 @@ final class VendorAmd {
     }
 
     static void bc3Palette(int a0, int a1, byte[] palette) {
+        palette[0] = (byte) a0;
+        palette[1] = (byte) a1;
+
         if (a0 > a1) {
             palette[2] = (byte) bc13Lerp(a0, a1, +9);
             palette[3] = (byte) bc13Lerp(a0, a1, 18);
@@ -43,7 +46,27 @@ final class VendorAmd {
         return (((64 - w) * a) + (w * b) + 32) >> 6;
     }
 
-    static void bc4Palette(int a0, int a1, boolean signed, int[] palette) {
+    static void bc4Palette(int a0, int a1, boolean signed, int[] values, byte[] palette) {
+        bc4Values(a0, a1, signed, values);
+        for (int i = 0; i < 8; i++) {
+            int v = values[i];
+            palette[i] = (byte) (signed
+                ? (v * 32897 + (1 << 28)) >>> 21
+                : (v + 32) >>> 6);
+        }
+    }
+
+    static void bc4Palette(int a0, int a1, boolean signed, int[] values, float[] palette) {
+        bc4Values(a0, a1, signed, values);
+        for (int i = 0; i < 8; i++) {
+            int v = values[i];
+            palette[i] = signed
+                ? (v + 8128) / 16256.0f
+                : v / 16320.0f;
+        }
+    }
+
+    private static void bc4Values(int a0, int a1, boolean signed, int[] palette) {
         palette[0] = a0 * 64;
         palette[1] = a1 * 64;
         if (a0 > a1) {
@@ -66,4 +89,5 @@ final class VendorAmd {
     private static int bc4Lerp(int a, int b, int w) {
         return ((64 - w) * a) + (w * b);
     }
+
 }

@@ -26,6 +26,9 @@ final class VendorNvidia {
     }
 
     static void bc3Palette(int a0, int a1, byte[] palette) {
+        palette[0] = (byte) a0;
+        palette[1] = (byte) a1;
+
         int diff = a1 - a0;
         if (a0 > a1) {
             palette[2] = (byte) (a0 + bc3ScaleAndRound(36, +diff));
@@ -48,7 +51,27 @@ final class VendorNvidia {
         return ((k * d) + (d >> 3) + 128) >> 8;
     }
 
-    static void bc4Palette(int a0, int a1, boolean signed, int[] palette) {
+    static void bc4Palette(int a0, int a1, boolean signed, int[] values, byte[] palette){
+        bc4Values(a0, a1, signed, values);
+        for (int i = 0; i < 8; i++) {
+            int v = values[i];
+            palette[i] = (byte) (signed
+                ? (v * 32641 + (1 << 30)) >>> 23
+                : (v * 255 + 32895) >>> 16);
+        }
+    }
+
+    static void bc4Palette(int a0, int a1, boolean signed, int[] values, float[] palette){
+        bc4Values(a0, a1, signed, values);
+        for (int i = 0; i < 8; i++) {
+            int v = values[i];
+            palette[i] = signed
+                ? (v + 32767) / 65534.0f
+                : v / 65535.0f;
+        }
+    }
+
+    private static void bc4Values(int a0, int a1, boolean signed, int[] palette) {
         int a0e = bc4Expand(a0, signed);
         int a1e = bc4Expand(a1, signed);
         int diff = a1 - a0;
@@ -79,4 +102,5 @@ final class VendorNvidia {
         int m = (Math.abs(a) * 16513) >> 6;
         return (a < 0) ? -m : m;
     }
+
 }
