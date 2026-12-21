@@ -26,11 +26,11 @@ final class BC5 extends BlockDecoder {
 
         if (vendor == Vendor.REFERENCE) {
             if (signed) {
-                BC4.buildPaletteSigned(rBlock, rPalette);
-                BC4.buildPaletteSigned(gBlock, gPalette);
+                VendorReference.bc4PaletteSigned(rBlock, rPalette);
+                VendorReference.bc4PaletteSigned(gBlock, gPalette);
             } else {
-                BC4.buildPaletteUnsigned(rBlock, rPalette);
-                BC4.buildPaletteUnsigned(gBlock, gPalette);
+                VendorReference.bc4PaletteUnsigned(rBlock, rPalette);
+                VendorReference.bc4PaletteUnsigned(gBlock, gPalette);
             }
         } else {
             int[] vendorPalette = this.vendorPalette;
@@ -64,11 +64,11 @@ final class BC5 extends BlockDecoder {
 
         if (vendor == Vendor.REFERENCE) {
             if (signed) {
-                BC4.buildPaletteSigned(rBlock, rPalette);
-                BC4.buildPaletteSigned(gBlock, gPalette);
+                VendorReference.bc4PaletteSigned(rBlock, rPalette);
+                VendorReference.bc4PaletteSigned(gBlock, gPalette);
             } else {
-                BC4.buildPaletteUnsigned(rBlock, rPalette);
-                BC4.buildPaletteUnsigned(gBlock, gPalette);
+                VendorReference.bc4PaletteUnsigned(rBlock, rPalette);
+                VendorReference.bc4PaletteUnsigned(gBlock, gPalette);
             }
         } else {
             int[] vendorPalette = this.vendorPalette;
