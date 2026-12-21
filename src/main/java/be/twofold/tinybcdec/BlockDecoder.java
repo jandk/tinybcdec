@@ -152,12 +152,27 @@ public abstract class BlockDecoder {
 
     /**
      * Returns a block decoder for BC4, decoding its single channel to BGRA as gray.
+     * <p>
+     * Equivalent to {@link #bc4(boolean, Vendor)} with {@link Vendor#REFERENCE}.
      *
      * @param signed Whether to interpret the data as signed or unsigned.
      * @return The block decoder.
      */
     public static BlockDecoder bc4(boolean signed) {
-        return new BC4(signed);
+        return bc4(signed, Vendor.REFERENCE);
+    }
+
+    /**
+     * Returns a block decoder for BC4, decoding its single channel to BGRA as gray, reproducing the results of the
+     * given vendor.
+     *
+     * @param signed Whether to interpret the data as signed or unsigned.
+     * @param vendor Whose decoding results to reproduce.
+     * @return The block decoder.
+     * @since 2.1
+     */
+    public static BlockDecoder bc4(boolean signed, Vendor vendor) {
+        return new BC4(signed, vendor);
     }
 
     /**
@@ -170,7 +185,7 @@ public abstract class BlockDecoder {
      */
     @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc4Float(boolean signed) {
-        return new FloatBytes(new BC4(signed));
+        return new FloatBytes(bc4(signed));
     }
 
     /**

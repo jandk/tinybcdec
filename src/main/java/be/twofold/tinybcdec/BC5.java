@@ -16,18 +16,21 @@ final class BC5 extends BlockDecoder {
 
     @Override
     void decodeBlock(byte[] src, int srcPos, byte[] dst, int dstPos, int stride) {
+        long rBlock = ByteIO.getLong(src, srcPos/**/);
+        long gBlock = ByteIO.getLong(src, srcPos + 8);
+
         byte[] rPalette = this.rPalette;
         byte[] gPalette = this.gPalette;
-
-        long rIndices, gIndices;
         if (signed) {
-            rIndices = BC4.buildPaletteSigned(ByteIO.getLong(src, srcPos/**/), rPalette);
-            gIndices = BC4.buildPaletteSigned(ByteIO.getLong(src, srcPos + 8), gPalette);
+            BC4.buildPaletteSigned(rBlock, rPalette);
+            BC4.buildPaletteSigned(gBlock, gPalette);
         } else {
-            rIndices = BC4.buildPaletteUnsigned(ByteIO.getLong(src, srcPos/**/), rPalette);
-            gIndices = BC4.buildPaletteUnsigned(ByteIO.getLong(src, srcPos + 8), gPalette);
+            BC4.buildPaletteUnsigned(rBlock, rPalette);
+            BC4.buildPaletteUnsigned(gBlock, gPalette);
         }
 
+        long rIndices = rBlock >>> 16;
+        long gIndices = gBlock >>> 16;
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
             for (int x = 0; x < BLOCK_WIDTH; x++) {
                 int rAlpha = Byte.toUnsignedInt(rPalette[(int) rIndices & (rPalette.length - 1)]);
