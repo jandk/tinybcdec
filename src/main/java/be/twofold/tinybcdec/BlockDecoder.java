@@ -190,12 +190,27 @@ public abstract class BlockDecoder {
 
     /**
      * Returns a block decoder for BC5, decoding its two channels to the red and green of BGRA.
+     * <p>
+     * Equivalent to {@link #bc5(boolean, Vendor)} with {@link Vendor#REFERENCE}.
      *
      * @param signed Whether to interpret the data as signed or unsigned.
      * @return The block decoder.
      */
     public static BlockDecoder bc5(boolean signed) {
-        return new BC5(signed);
+        return bc5(signed, Vendor.REFERENCE);
+    }
+
+    /**
+     * Returns a block decoder for BC5, decoding its two channels to the red and green of BGRA, reproducing the
+     * results of the given vendor.
+     *
+     * @param signed Whether to interpret the data as signed or unsigned.
+     * @param vendor Whose decoding results to reproduce.
+     * @return The block decoder.
+     * @since 2.1
+     */
+    public static BlockDecoder bc5(boolean signed, Vendor vendor) {
+        return new BC5(signed, vendor);
     }
 
     /**
@@ -208,7 +223,7 @@ public abstract class BlockDecoder {
      */
     @Deprecated(since = "2.1", forRemoval = true)
     public static BlockDecoder bc5Float(boolean signed) {
-        return new FloatBytes(new BC5(signed));
+        return new FloatBytes(bc5(signed));
     }
 
     /**

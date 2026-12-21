@@ -9,57 +9,10 @@ final class BC4 extends BlockDecoder {
     private final boolean signed;
     private final Vendor vendor;
 
-    private final int intMul;
-    private final int intAdd;
-    private final int intShift;
-    private final int floatBias;
-    private final float floatScale;
-
     BC4(boolean signed, Vendor vendor) {
         super(BPP, 8);
         this.signed = signed;
         this.vendor = vendor;
-
-        switch (vendor) {
-            case INTEL:
-            case NVIDIA:
-                if (signed) {
-                    this.intMul = 32641;
-                    this.intAdd = 1 << 30;
-                    this.intShift = 23;
-                    this.floatBias = 32767;
-                    this.floatScale = 65534f;
-                } else {
-                    this.intMul = 255;
-                    this.intAdd = 32895;
-                    this.intShift = 16;
-                    this.floatBias = 0;
-                    this.floatScale = 65535f;
-                }
-                break;
-            case AMD:
-                if (signed) {
-                    this.intMul = 32897;
-                    this.intAdd = 1 << 28;
-                    this.intShift = 21;
-                    this.floatBias = 8128;
-                    this.floatScale = 16256f;
-                } else {
-                    this.intMul = 1;
-                    this.intAdd = 32;
-                    this.intShift = 6;
-                    this.floatBias = 0;
-                    this.floatScale = 16320f;
-                }
-                break;
-            default:
-                this.intMul = 0;
-                this.intAdd = 0;
-                this.intShift = 0;
-                this.floatBias = 0;
-                this.floatScale = 0f;
-                break;
-        }
     }
 
     @Override
@@ -76,9 +29,7 @@ final class BC4 extends BlockDecoder {
         } else {
             int[] vendorPalette = this.vendorPalette;
             buildPaletteVendor(block, signed, vendor, vendorPalette);
-            for (int i = 0; i < 8; i++) {
-                palette[i] = (byte) ((vendorPalette[i] * intMul + intAdd) >>> intShift);
-            }
+            vendor.range(signed).toBytes(vendorPalette, palette);
         }
 
         long indices = block >>> 16;
@@ -160,7 +111,7 @@ final class BC4 extends BlockDecoder {
         return (i * 819 + 1893) >>> 12;
     }
 
-    private static void buildPaletteVendor(long block, boolean signed, Vendor vendor, int[] vendorPalette) {
+    static void buildPaletteVendor(long block, boolean signed, Vendor vendor, int[] vendorPalette) {
         int a0 = signed ? Math.max(-127, (byte) (block/*  */)) : (int) (block/*  */) & 0xFF;
         int a1 = signed ? Math.max(-127, (byte) (block >>> 8)) : (int) (block >>> 8) & 0xFF;
         if (vendor == Vendor.INTEL) {
@@ -275,9 +226,7 @@ final class BC4 extends BlockDecoder {
         } else {
             int[] vendorPalette = this.vendorPalette;
             buildPaletteVendor(block, signed, vendor, vendorPalette);
-            for (int i = 0; i < 8; i++) {
-                palette[i] = (vendorPalette[i] + floatBias) / floatScale;
-            }
+            vendor.range(signed).toFloats(vendorPalette, palette);
         }
 
         long indices = block >>> 16;
@@ -295,22 +244,16 @@ final class BC4 extends BlockDecoder {
         }
     }
 
-    static long buildPaletteSigned(long block, float[] palette) {
+    static void buildPaletteSigned(long block, float[] palette) {
         float a0 = Math.max(-127, (byte) (block/*  */)) * (0.5f / 127.0f) + 0.5f;
         float a1 = Math.max(-127, (byte) (block >>> 8)) * (0.5f / 127.0f) + 0.5f;
-
         lerpPalette(palette, a0, a1);
-
-        return block >>> 16;
     }
 
-    static long buildPaletteUnsigned(long block, float[] palette) {
+    static void buildPaletteUnsigned(long block, float[] palette) {
         float a0 = ((block/*  */) & 0xFF) * (1.0f / 255.0f);
         float a1 = ((block >>> 8) & 0xFF) * (1.0f / 255.0f);
-
         lerpPalette(palette, a0, a1);
-
-        return block >>> 16;
     }
 
     static void lerpPalette(float[] palette, float a0, float a1) {

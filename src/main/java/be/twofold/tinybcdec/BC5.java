@@ -7,26 +7,38 @@ final class BC5 extends BlockDecoder {
     private final byte[] gPalette = new byte[8];
     private final float[] floatRPalette = new float[8];
     private final float[] floatGPalette = new float[8];
+    private final int[] vendorPalette = new int[8];
     private final boolean signed;
+    private final Vendor vendor;
 
-    BC5(boolean signed) {
+    BC5(boolean signed, Vendor vendor) {
         super(BPP, 16);
         this.signed = signed;
+        this.vendor = vendor;
     }
 
     @Override
     void decodeBlock(byte[] src, int srcPos, byte[] dst, int dstPos, int stride) {
         long rBlock = ByteIO.getLong(src, srcPos/**/);
         long gBlock = ByteIO.getLong(src, srcPos + 8);
-
         byte[] rPalette = this.rPalette;
         byte[] gPalette = this.gPalette;
-        if (signed) {
-            BC4.buildPaletteSigned(rBlock, rPalette);
-            BC4.buildPaletteSigned(gBlock, gPalette);
+
+        if (vendor == Vendor.REFERENCE) {
+            if (signed) {
+                BC4.buildPaletteSigned(rBlock, rPalette);
+                BC4.buildPaletteSigned(gBlock, gPalette);
+            } else {
+                BC4.buildPaletteUnsigned(rBlock, rPalette);
+                BC4.buildPaletteUnsigned(gBlock, gPalette);
+            }
         } else {
-            BC4.buildPaletteUnsigned(rBlock, rPalette);
-            BC4.buildPaletteUnsigned(gBlock, gPalette);
+            int[] vendorPalette = this.vendorPalette;
+            VendorRange range = vendor.range(signed);
+            BC4.buildPaletteVendor(rBlock, signed, vendor, vendorPalette);
+            range.toBytes(vendorPalette, rPalette);
+            BC4.buildPaletteVendor(gBlock, signed, vendor, vendorPalette);
+            range.toBytes(vendorPalette, gPalette);
         }
 
         long rIndices = rBlock >>> 16;
@@ -45,18 +57,30 @@ final class BC5 extends BlockDecoder {
 
     @Override
     void decodeBlock(byte[] src, int srcPos, float[] dst, int dstPos, int stride) {
+        long rBlock = ByteIO.getLong(src, srcPos/**/);
+        long gBlock = ByteIO.getLong(src, srcPos + 8);
         float[] rPalette = this.floatRPalette;
         float[] gPalette = this.floatGPalette;
 
-        long rIndices, gIndices;
-        if (signed) {
-            rIndices = BC4.buildPaletteSigned(ByteIO.getLong(src, srcPos/**/), rPalette);
-            gIndices = BC4.buildPaletteSigned(ByteIO.getLong(src, srcPos + 8), gPalette);
+        if (vendor == Vendor.REFERENCE) {
+            if (signed) {
+                BC4.buildPaletteSigned(rBlock, rPalette);
+                BC4.buildPaletteSigned(gBlock, gPalette);
+            } else {
+                BC4.buildPaletteUnsigned(rBlock, rPalette);
+                BC4.buildPaletteUnsigned(gBlock, gPalette);
+            }
         } else {
-            rIndices = BC4.buildPaletteUnsigned(ByteIO.getLong(src, srcPos/**/), rPalette);
-            gIndices = BC4.buildPaletteUnsigned(ByteIO.getLong(src, srcPos + 8), gPalette);
+            int[] vendorPalette = this.vendorPalette;
+            VendorRange range = vendor.range(signed);
+            BC4.buildPaletteVendor(rBlock, signed, vendor, vendorPalette);
+            range.toFloats(vendorPalette, rPalette);
+            BC4.buildPaletteVendor(gBlock, signed, vendor, vendorPalette);
+            range.toFloats(vendorPalette, gPalette);
         }
 
+        long rIndices = rBlock >>> 16;
+        long gIndices = gBlock >>> 16;
         for (int y = 0; y < BLOCK_HEIGHT; y++) {
             for (int x = 0; x < BLOCK_WIDTH; x++) {
                 int pos = dstPos + (x * FLOATS_PER_PIXEL);

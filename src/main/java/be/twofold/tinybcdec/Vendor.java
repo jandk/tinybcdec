@@ -12,21 +12,33 @@ public enum Vendor {
     /**
      * The exact result, with every value correctly rounded. Matches the Direct3D reference decoder.
      */
-    REFERENCE,
+    REFERENCE(null, null),
 
     /**
      * Matches Intel GPUs.
      */
-    INTEL,
+    INTEL(VendorRange.UNORM16, VendorRange.SNORM16),
 
     /**
      * Matches AMD GPUs, which interpolate with 6-bit weights.
      */
-    AMD,
+    AMD(VendorRange.AMD_UNORM, VendorRange.AMD_SNORM),
 
     /**
      * Matches NVIDIA GPUs.
      */
-    NVIDIA,
+    NVIDIA(VendorRange.UNORM16, VendorRange.SNORM16),
     ;
+
+    private final VendorRange unsignedRange;
+    private final VendorRange signedRange;
+
+    Vendor(VendorRange unsignedRange, VendorRange signedRange) {
+        this.unsignedRange = unsignedRange;
+        this.signedRange = signedRange;
+    }
+
+    VendorRange range(boolean signed) {
+        return signed ? signedRange : unsignedRange;
+    }
 }
