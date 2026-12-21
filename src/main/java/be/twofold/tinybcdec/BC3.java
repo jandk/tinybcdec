@@ -28,21 +28,23 @@ final class BC3 extends BlockDecoder {
 
     private void decodeAlpha(byte[] src, int srcPos, byte[] dst, int dstPos, int stride) {
         long block = ByteIO.getLong(src, srcPos);
-        int a0 = (int) (block/*  */) & 0xFF;
-        int a1 = (int) (block >>> 8) & 0xFF;
 
         byte[] palette = this.palette;
-        palette[0] = (byte) a0;
-        palette[1] = (byte) a1;
-
         if (vendor == Vendor.REFERENCE) {
             BC4.buildPaletteUnsigned(block, palette);
-        } else if (vendor == Vendor.INTEL) {
-            buildPaletteIntel(a0, a1, palette);
-        } else if (vendor == Vendor.AMD) {
-            buildPaletteAmd(a0, a1, palette);
         } else {
-            buildPaletteNvidia(a0, a1, palette);
+            int a0 = (int) (block/*  */) & 0xFF;
+            int a1 = (int) (block >>> 8) & 0xFF;
+            palette[0] = (byte) a0;
+            palette[1] = (byte) a1;
+
+            if (vendor == Vendor.INTEL) {
+                buildPaletteIntel(a0, a1, palette);
+            } else if (vendor == Vendor.AMD) {
+                buildPaletteAmd(a0, a1, palette);
+            } else {
+                buildPaletteNvidia(a0, a1, palette);
+            }
         }
 
         long indices = block >>> 16;
