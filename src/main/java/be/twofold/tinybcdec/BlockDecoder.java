@@ -717,8 +717,4 @@ public abstract class BlockDecoder {
             throw new IndexOutOfBoundsException(label + " region (" + x + ", " + y + ", " + width + ", " + height + ") is outside of the region (" + w + ", " + h + ")");
         }
     }
-
-    static float lerp(float a, float b, float t) {
-        return t * (b - a) + a;
-    }
 }

@@ -4,11 +4,15 @@ final class BC {
     private BC() {
     }
 
-    static int lerp6(int a, int b, int w) {
-        return (((64 - w) * a) + (w * b) + 32) >> 6;
+    static int bgr(int r, int g, int b) {
+        return b | g << 8 | r << 16 | 0xFF000000;
     }
 
-    static int lerp8(int a, int b, int w) {
-        return (((256 - w) * a) + (w * b) + 128) >> 8;
+    static int expand5(int i) {
+        return i << 3 | i >> 2;
+    }
+
+    static int expand6(int i) {
+        return i << 2 | i >> 4;
     }
 }
