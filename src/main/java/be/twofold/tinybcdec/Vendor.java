@@ -10,7 +10,7 @@ package be.twofold.tinybcdec;
  */
 public enum Vendor {
     /**
-     * The exact result, with every value correctly rounded. Matches the Direct3D reference decoder.
+     * The exact result, with every value correctly rounded.
      */
     REFERENCE,
 

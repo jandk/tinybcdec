@@ -131,6 +131,9 @@ The vendor formulas are the ones Fabian Giesen published in
 [GPU BCn decoding](https://fgiesen.wordpress.com/2021/10/04/gpu-bcn-decoding/) in 2021, and current hardware still
 decodes exactly that way.
 
+Signed BC4 and BC5 are mapped from -1..1 to 0..1, like the regular output, so use `value * 2 - 1` to get back to the
+range a GPU returns.
+
 There is one known difference: for unsigned BC4 and BC5, AMD's float output is off by one in the last bit for about
 0.08% of its internal values. The library returns the correctly rounded float there. The post describes the same
 last-bit quirk for AMD.
