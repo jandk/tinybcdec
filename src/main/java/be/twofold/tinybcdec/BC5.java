@@ -1,5 +1,7 @@
 package be.twofold.tinybcdec;
 
+import java.util.*;
+
 final class BC5 extends BlockDecoder {
     private static final int BPP = 4;
 
@@ -14,7 +16,7 @@ final class BC5 extends BlockDecoder {
     BC5(boolean signed, Vendor vendor) {
         super(BPP, 16);
         this.signed = signed;
-        this.vendor = vendor;
+        this.vendor = Objects.requireNonNull(vendor, "vendor");
     }
 
     @Override
