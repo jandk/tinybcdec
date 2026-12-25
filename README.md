@@ -191,6 +191,16 @@ That clamp is not optional. BC6H is a high dynamic range format, so channels reg
 throws an `ArrayIndexOutOfBoundsException`, rather than clamping. Clamping flattens everything brighter than white, so
 tone map instead if the highlights matter.
 
+## Upgrading from 2.0
+
+Version 2.1 is a drop-in replacement for most code. The byte output is identical.
+
+- The factory methods ending in `Float` are deprecated, and will be removed. Pass a `FloatBuffer` to the regular
+  decoder instead.
+- The float output of BC1 through BC5 can differ in the last bits, as it is now correctly rounded.
+- Buffer positions move while decoding, and are restored afterwards. A mark is discarded, and a buffer can't be shared
+  between threads during a decode.
+
 ## Upgrading from 1.0
 
 Version 2.0 changed both the API and the output, so it is not a drop-in replacement.
@@ -203,8 +213,7 @@ Version 2.0 changed both the API and the output, so it is not a drop-in replacem
 - `byteSize` is split into `encodedByteSize` and `decodedByteSize`, for the source and the destination respectively.
 - `decodeBlock` is no longer public. Never really useful, and no validation.
 
-New in this version is the float output described above, and decoding is quite a bit faster: BC5 by about 30% and
-BC7 by about 20%.
+Version 2.0 also added float output, and decoding is quite a bit faster: BC5 by about 30% and BC7 by about 20%.
 
 ## Performance
 
